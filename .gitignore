@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+coverage/
+*.log
+.DS_Store
+
+# Python reasoning service (Step 3 dual-stack)
+__pycache__/
+*.py[cod]
+.venv/
+services/tauric/.data/
+services/tauric/.pytest_cache/
+
+# Next.js build output and TypeScript incremental cache
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local test-runner scratch space
+.tmp-vitest/
+
+# WorkBuddy session metadata (project memory, scratch downloads)
+.workbuddy-ai/

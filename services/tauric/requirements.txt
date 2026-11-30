@@ -1,0 +1,24 @@
+# TradingAgents reasoning bridge - Python 3.11+ REQUIRED (upstream constraint).
+#
+# Install in a virtual environment, from the repository root:
+#   python -m venv services/tauric/.venv
+#   services/tauric/.venv/Scripts/python -m pip install -r services/tauric/requirements.txt   # Windows
+#   # source services/tauric/.venv/bin/activate && pip install -r services/tauric/requirements.txt  # macOS/Linux
+#
+# The upstream package is PINNED to a commit so the provider registry,
+# propagate() signature and rating scale cannot drift underneath this bridge.
+# Commit 9fa1196fffbcfd9de5146d2dd2869df84ab99838 = main on 2026-11-04.
+# To upgrade deliberately: change the SHA, re-read trading_graph.py / factory.py
+# / rating.py, and re-run `python -m services.tauric.selftest`.
+tradingagents @ git+https://github.com/TauricResearch/TradingAgents.git@9fa1196fffbcfd9de5146d2dd2869df84ab99838
+
+# HTTP layer. All of TradingAgents' own dependencies (langchain-*, langgraph,
+# pandas, yfinance, pydantic, ...) are pulled transitively by the line above.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+pydantic>=2.9,<3.0
+python-dotenv>=1.0,<2.0
+
+# NOTE: there is intentionally NO torch / transformers / vllm / ollama here.
+# All inference is remote on NVIDIA NIM: https://integrate.api.nvidia.com/v1
+# This is what lets the service run on a machine with only 6 GB of VRAM.
