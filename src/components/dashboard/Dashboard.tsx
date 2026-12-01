@@ -13,6 +13,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { AccountSummary } from "./AccountSummary";
 import { AdminSecretInput } from "./AdminSecretInput";
+import { BacktestChart } from "../chart/BacktestChart";
 import { CycleTrigger } from "./CycleTrigger";
 import { KillSwitch } from "./KillSwitch";
 import { RationaleFeed } from "./RationaleFeed";
@@ -124,6 +125,7 @@ export function Dashboard({ initial }: DashboardProps): ReactNode {
             snapshot={initial.snapshot}
             maxAllocationPct={initial.maxAllocationPct}
           />
+          <BacktestChart />
           <RationaleFeed trades={initial.trades} />
         </div>
 

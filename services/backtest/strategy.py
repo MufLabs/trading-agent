@@ -70,6 +70,33 @@ class StrategyParams:
             )
 
 
+@dataclass(frozen=True)
+class TradeRecord:
+    """
+    One executed leg, kept for visualisation.
+
+    This is deliberately a separate record from the aggregate counters: the
+    chart needs to know *when* each action happened, and reconstructing that
+    from totals is impossible. It carries the fill price rather than the quote
+    so a marker sits where the money actually changed hands.
+    """
+
+    date: str  # ISO date of the bar the trade executed on
+    side: str  # "BUY" | "SELL"
+    price_usd: float
+    shares: float
+    cost_usd: float
+
+    def to_json(self) -> dict[str, object]:
+        return {
+            "date": self.date,
+            "side": self.side,
+            "price_usd": round(self.price_usd, 6),
+            "shares": round(self.shares, 8),
+            "cost_usd": round(self.cost_usd, 10),
+        }
+
+
 @dataclass
 class BacktestResult:
     equity: pd.Series
@@ -82,6 +109,7 @@ class BacktestResult:
     net_return: float
     n_days: int
     exposure_pct: float
+    trade_log: list[TradeRecord] = field(default_factory=list)
 
     def metrics(self, label: str = "") -> SliceMetrics:
         return SliceMetrics(
@@ -128,6 +156,20 @@ def signal_at(close: pd.Series, t: int, params: StrategyParams) -> float | None:
     if pd.isna(fast) or pd.isna(slow):
         return None
     return 1.0 if fast > slow else 0.0
+
+
+def _iso_date(index_value: object) -> str:
+    """
+    Format a pandas index entry as a plain ISO date.
+
+    The chart consumes these as strings, so the format has to be stable and
+    unambiguous. A Timestamp renders as '2024-07-08'; anything else falls back
+    to str() rather than raising, because a missing label must not break a run
+    that already completed its arithmetic.
+    """
+    if hasattr(index_value, "strftime"):
+        return str(index_value.strftime("%Y-%m-%d"))
+    return str(index_value)[:10]
 
 
 def _max_drawdown(equity: pd.Series) -> float:
@@ -177,6 +219,7 @@ def run_backtest(
     cost_total = 0.0
     equity_points: list[float] = []
     exposure_days = 0
+    trade_log: list[TradeRecord] = []
 
     for i in range(len(frame)):
         target = signal.iloc[i]
@@ -201,6 +244,15 @@ def run_backtest(
                     cost_total += cost_usd
                     turnover += invested
                     trades += 1
+                    trade_log.append(
+                        TradeRecord(
+                            date=_iso_date(frame.index[i]),
+                            side="BUY",
+                            price_usd=fill,
+                            shares=invested / fill,
+                            cost_usd=cost_usd,
+                        )
+                    )
             elif target == 0.0 and shares > 0.0:
                 notional = shares * price
                 if notional >= MIN_ECONOMICAL_NOTIONAL_USD:
@@ -217,6 +269,15 @@ def run_backtest(
                     cash += proceeds - cost_usd
                     cost_total += cost_usd
                     turnover += notional
+                    trade_log.append(
+                        TradeRecord(
+                            date=_iso_date(frame.index[i]),
+                            side="SELL",
+                            price_usd=fill,
+                            shares=shares,
+                            cost_usd=cost_usd,
+                        )
+                    )
                     shares = 0.0
                     trades += 1
 
@@ -240,6 +301,7 @@ def run_backtest(
         net_return=net,
         n_days=len(frame),
         exposure_pct=(exposure_days / len(frame)) if len(frame) else 0.0,
+        trade_log=trade_log,
     )
 
 

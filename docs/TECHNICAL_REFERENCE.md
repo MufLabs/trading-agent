@@ -1,7 +1,7 @@
 # Autonomous Financial Trading Agent — Complete Technical Resume & Reference
 
 **Project:** `autonomous-trading-agent` v0.3.0
-**Workspace:** `C:\Users\mauri\WorkBuddy AI\2026-11-05-14-49-29`
+**Workspace:** `C:\Users\mauri\WorkBuddy AI\Trading_Agent`
 **Document date:** 2026-11-05
 **Scope:** Everything built in Step 1 (foundation), Step 2 (full Next.js integration) and Step 3 (TradingAgents / NVIDIA NIM dual-stack reasoning bridge), plus verification, configuration, and operating procedures.
 
@@ -250,6 +250,7 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 
 - `ui/`: `Card.tsx`, `Badge.tsx`, `Button.tsx`
 - `dashboard/`: `Dashboard.tsx`, `StatusBanner.tsx`, `AccountSummary.tsx`, `PositionsTable.tsx`, `RationaleFeed.tsx`, `AdminSecretInput.tsx`, `KillSwitch.tsx`, `CycleTrigger.tsx`
+- `chart/`: `CandleChart.tsx` (SVG candlestick + overlays), `BacktestChart.tsx` (fetch + empty/error states), `chart-geometry.ts` (pure scaling/geometry), `chart-geometry.test.ts` (28 tests)
 
 ### 3.8 `supabase/migrations/`
 
@@ -646,10 +647,34 @@ All routes use `runtime = "nodejs"`, `dynamic = "force-dynamic"`; mutating route
 | `POST` | `/api/agent/kill` | `x-admin-secret` or Bearer `<AGENT_ADMIN_SECRET>` | `{ "reason": "..." }` (1–200 chars) | `200 KillResponse` | Auth runs before body parsing; two-step confirm in the UI |
 | `POST` | `/api/agent/resume` | same | `{}` | `200 ResumeResponse` | No automatic un-halt; warns on a dirty prior liquidation |
 | `POST` | `/api/agent/cycle` | same | `{}` | `200 CycleResponse` | Manual one-cycle trigger for local development |
+| `GET` | `/api/market/candles` | none (read-only, no secrets) | query `?ticker=VOO` | `200 { ok:true, data: ChartPayload }` | Chart data read from `services/backtest/backtest_result.json`. Ticker validated against `ALLOWED_ETFS`; anything else returns `400 TICKER_NOT_ALLOWED`. See §9.1 |
 
 Standard error codes: `400 INVALID_BODY`, `401 UNAUTHORIZED`, `413 BODY_TOO_LARGE`, `500 INTERNAL_ERROR`, `503 SECRET_NOT_CONFIGURED`, `503 CONTROL_STATE_UNAVAILABLE`.
 
 Envelope: success `{ ok: true, data }`, failure `{ ok: false, error: { code, message } }`.
+
+### 9.1 `/api/market/candles` — chart data
+
+**Why it reads a file instead of calling a market data API.** The markers drawn on the chart come from one specific backtest run. If the candles were fetched live, markers would be plotted against a price series that did not produce them, placing trades at prices that never appear on the chart. Reading the harness's own output makes agreement structural rather than aspirational.
+
+**Design consequences, stated plainly:**
+
+- The chart is only as fresh as the last `run_backtest.py` invocation. This is the correct trade for a research console: stale-but-consistent beats live-but-inconsistent.
+- Relabelling is impossible by construction. The route echoes `requestedTicker` and `availableInFile` separately rather than overwriting `ticker`, because a request for QQQ against a VOO result must not return VOO prices wearing a QQQ label.
+- No network call per page load; ~300 KB read from disk.
+
+| Error | Status | When |
+| --- | --- | --- |
+| `TICKER_NOT_ALLOWED` | 400 | `ticker` not in `ALLOWED_ETFS`. Reuses the same `isWhitelistedTicker()` guard as R1, so this route cannot become a back door to an instrument the agent may not trade. |
+| `NO_BACKTEST_RESULT` | 404 | Result file absent — the harness has never run. |
+| `CORRUPT_BACKTEST_RESULT` | 500 | File exists but is not valid JSON. |
+| `STALE_BACKTEST_RESULT` | 409 | File predates candle export (no `candles` array). Failing loudly beats rendering an empty axis that reads as "the market was closed for six years". |
+
+`ChartPayload`: `ticker`, `period`, `params`, `slices{train,validation,holdout}` (explicit ISO date bounds), `trades{train,validation,holdout}` (each `{date, side, price_usd, shares, cost_usd}`), `moving_averages{fast,slow}` (sampled to ~400 points), `candles` (full, unsampled — see §9.2), `gate.passed`.
+
+### 9.2 Why candles are not sampled but moving averages are
+
+A moving average is a line: dropping every Nth point changes its pixel path by less than a stroke width. A candle is a **discrete, dated event**. Sampling every Nth candle would assert that the market was closed on the days between them. The line may be thinned; the bars may not. The cost is roughly 100 KB of JSON, which is the correct price for not misrepresenting the data's own resolution.
 
 ---
 
@@ -710,6 +735,93 @@ The Client Component subscribes to changes on `trades`, `portfolio_snapshots`, `
 
 Badge colours: green = success/filled/approved/liquidated, red = rejected/failed/cancelled/halted, amber = dry run / warnings, blue = informational.
 
+### 11.4 Chart components
+
+Four files under `src/components/chart/` — three source modules and their test. The split is deliberate: **geometry is a pure module with no React in it**, so the arithmetic that decides where a candle lands can be tested without a DOM, a browser, or a snapshot file.
+
+| File | Kind | Responsibility |
+| --- | --- | --- |
+| `chart-geometry.ts` | Pure module, no imports | Every coordinate and every selection decision: price scale, x/y projection, body width, range slicing, holdout band, axis ticks, hit-testing |
+| `chart-geometry.test.ts` | Vitest, node env | 28 property tests over the above |
+| `CandleChart.tsx` | Client Component (no fetch) | Renders the SVG from props. Owns hover state and the selected range |
+| `BacktestChart.tsx` | Client Component (fetch) | Loads `/api/market/candles`, manages loading/ready/error, owns the ticker buttons |
+
+#### 11.4.1 `chart-geometry.ts` — pure functions
+
+Why separate: the chart's only honest claim is that **the shaded band is history the strategy never saw** and that **a marker sits at a price that run actually traded**. Both are arithmetic. If they lived inside JSX they could only be verified by looking at a picture, which proves nothing.
+
+| Export | Signature | Guarantee |
+| --- | --- | --- |
+| `RANGE_MONTHS` | `Record<RangeKey, number \| null>` | `3M→3`, `6M→6`, `1A→12`, `3A→36`, `Todo→null`. `null` means "no slice", never "zero" |
+| `DEFAULT_RANGE` | `RangeKey` | `"1A"` — twelve months, the approved default |
+| `priceScale` | `(candles, padRatio = 0.06) → PriceScale` | Min/max over **high and low**, not open/close, so wicks are never clipped. Flat series returns a non-zero span instead of dividing by zero |
+| `yFor` | `(price, scale, top, height) → number` | Strictly decreasing in price — a higher price is a smaller y. Catches a vertically flipped chart |
+| `xFor` | `(index, count, left, width) → number` | Evenly spaced **by index**, not by date. Weekend and holiday gaps would otherwise open blank columns |
+| `bodyWidth` | `(count, width) → number` | Floored at 1 px (a sub-pixel body disappears) and capped at 9 px (a sparse series would otherwise draw blocks) |
+| `sliceByRange` | `<T>(series, months) → readonly T[]` | Clips by inclusive month cutoff from the **last** element's date, not from `today` — an archived run stays correct |
+| `holdoutShade` | `(candles, holdoutStart, left, width) → HoldoutShade \| null` | `null` when the holdout is entirely off-screen. A band drawn at a clamped position would be a false claim |
+| `tickIndices` | `(count, target = 6) → readonly number[]` | Spreads date labels across the plot; always includes the last bar |
+| `indexAtX` | `(clientX, rectLeft, left, width, count) → number \| null` | `null` outside the plot rectangle, so hovering the axis gutter does not select bar 0 |
+
+`PriceScale` exposes `min`/`max`/`span`. `TradeMarker` carries `date`, `side`, `price_usd`, `shares`, `cost_usd` — the trade log's own shape, so no translation layer can invent a price.
+
+Tested by `chart-geometry.test.ts` (**28 tests**). They assert *properties*, not pixel snapshots: monotonicity, non-zero spans, floor/cap bounds, off-screen → `null`. A snapshot would pass after a flipped axis; these do not.
+
+#### 11.4.2 `CandleChart.tsx`
+
+```typescript
+interface CandleChartProps {
+  ticker: string;
+  candles: readonly Candle[];          // full series, never sampled
+  slices: { train: {start,end}; validation: {start,end}; holdout: {start,end} };
+  trades: { train: TradeMarker[]; validation: TradeMarker[]; holdout: TradeMarker[] };
+  movingAverages: { fast: MaPoint[]; slow: MaPoint[] };  // sampled ~400 points
+  params: { fast_window: number; slow_window: number };
+  gatePassed: boolean;
+}
+```
+
+Canvas is a fixed `900 × 380` viewBox with `PAD_L 58 / PAD_R 16 / PAD_T 14 / PAD_B 30`, scaled by SVG so the panel can be any width.
+
+Render order matters — later layers paint over earlier ones:
+
+1. Plot background and holdout band (behind everything, so candles stay legible inside it)
+2. Horizontal price grid + y-axis labels
+3. Vertical date ticks from `tickIndices`
+4. Candles — wick `line`, then body `rect`
+5. Fast SMA (blue `#3b8eea`), slow SMA (orange `#e8a33d`)
+6. Trade markers — `▲` buy below the price, `▼` sell above it, so the triangle never hides the body
+7. Hover crosshair, drawn last
+
+Colours: `GREEN #2ecc71` up, `RED #e2504f` down, `GRID #1a1f27`, `AXIS_TEXT #5f6670`. Green-up/red-down is the Western convention; this app is English-language and does not serve a mainland Chinese retail audience.
+
+State: `range` (defaults to `DEFAULT_RANGE`) and `hoverIndex: number | null`.
+
+The hover detail strip shows date, OHLC, and — if a trade executed that day — side, shares, price and cost; if not, the literal string **"sin operación · evaluado y descartado"**. That wording is the point of the component: a chart with no triangles must read as *evaluated and declined*, not as *broken*.
+
+Below the plot, a footer states the gate outcome from `gatePassed`. It does not soften a failure.
+
+#### 11.4.3 `BacktestChart.tsx`
+
+The only stateful container. `LoadState` is a discriminated union — `loading | ready | error` — so the three cases cannot be rendered simultaneously or omitted.
+
+- **Fetches client-side.** The candle array is ~300 KB. Pulling it through the Server Component would put it in the RSC payload on every dashboard refresh, and the dashboard refreshes on a timer.
+- **`cache: "no-store"`** so a re-run backtest is picked up on reload.
+- **Ticker buttons** `VOO SPY QQQ DIA SCHD` — hardcoded, matching `ALLOWED_ETFS`. The server re-validates anyway; the buttons are a convenience, not the gate.
+- **Failure is contained.** On error the panel prints the message plus the exact command that regenerates the artefact:
+
+  ```
+  ./services/backtest/.venv/Scripts/python.exe services/backtest/run_backtest.py --ticker VOO --years 6
+  ```
+
+  Every other dashboard component keeps working.
+
+Mounted in `Dashboard.tsx` between `AccountSummary` and `RationaleFeed`.
+
+#### 11.4.4 What this chart is not
+
+It is not a live feed, and the caption says so. It draws the **archived backtest run**, because markers from one run over prices from another would place trades at prices that never existed. A live chart would therefore be either dishonest or empty. See §9.1 and §9.2 for the data-side reasoning.
+
 ---
 
 ## 12. Configuration reference
@@ -731,7 +843,7 @@ Runtime deps: `@alpacahq/alpaca-trade-api ^5.0.0`, `@supabase/ssr ^0.12.7`, `@su
 ### 13.1 Install and configure
 
 ```bash
-cd "C:/Users/mauri/WorkBuddy AI/2026-11-05-14-49-29"
+cd "C:/Users/mauri/WorkBuddy AI/Trading_Agent"
 npm install
 cp .env.example .env          # used by the offline CLI worker (dotenv/config)
 cp .env.example .env.local    # used by Next.js

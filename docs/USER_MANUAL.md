@@ -83,6 +83,12 @@ Think of it as: **the AI is allowed to suggest, but a separate referee is the on
 | **Zod / schema** | The strict form the AI's answer must fit. If one box is wrong, the answer is thrown away. |
 | **Rationale** | The AI's one-sentence reason for its decision. You see it in the log. |
 | **Cap** | The spending limit for one decision: 20% of buying power. |
+| **Candle / candlestick** | One bar on the chart = one trading day. The body shows opening and closing price; the thin wick shows the day's high and low. Green means the day closed up, red means down. |
+| **SMA (moving average)** | The average price over the last N days, redrawn every day so it forms a line. The strategy uses SMA 20 and SMA 60; where they cross is where it buys and sells. |
+| **Holdout** | The final slice of history that is **never** used to build or tune a strategy. It gets looked at once, at the very end. If you peek more than once it stops being a test. |
+| **Backtest** | Running a strategy against past prices to see what it *would* have done. Always optimistic in ways that only honest measurement exposes. |
+| **Gate / signal-quality gate** | The five checks a strategy must pass before anyone may call it "validated". Failing is a complete answer, not a prompt to keep tuning. |
+| **Overfitting** | When a strategy memorises the past instead of learning something that repeats. Looks great in the backtest, fails in reality. The gap between training and validation results is the tell. |
 
 ---
 
@@ -117,6 +123,8 @@ These are the most important messages on the page. They never hide bad news.
 
 ### 4.3 Left column
 
+**Price and decisions** — the chart. This is the part most people look at first, so it gets its own chapter (Chapter 5). In short: it draws the real daily price of one ETF as candles, and marks every trade the strategy made on top of it.
+
 **Account · Alpaca Paper** — four big numbers:
 
 - **Buying power** — cash available to spend.
@@ -139,6 +147,72 @@ Below that, the **Positions** table shows the ticker, the fractional quantity, a
 ### 4.5 Bottom line
 
 `Paper trading only. No real money. All decisions are logged in Supabase with their rationale.`
+
+### 4.6 The chart — price and decisions
+
+This panel sits in the left column, under the account numbers. It answers a question the rest of the screen cannot: **what did the market do, and what did the strategy do about it?**
+
+It is drawn from the **backtest**, not from live prices. That is deliberate and it is explained in §4.6.4 below.
+
+#### 4.6.1 What you are looking at
+
+| Element | What it is |
+| --- | --- |
+| **Green and red bars (candles)** | One bar = **one trading day**. The solid body spans the day's opening and closing price. The thin line through it (the *wick*) marks the day's high and low. |
+| **Green** | The day closed **higher** than it opened. |
+| **Red** | The day closed **lower** than it opened. |
+| **Blue line** | The 20-day average price (SMA 20) — the fast one. |
+| **Orange line** | The 60-day average price (SMA 60) — the slow one. |
+| **▲ green arrow** | A **buy** happened on that day, at that price. |
+| **▼ red arrow** | A **sell** happened on that day, at that price. |
+| **Dashed vertical line + lighter band** | The **holdout** begins here. Everything to its right was never used to build or tune the strategy. |
+
+#### 4.6.2 Why there are two moving-average lines
+
+This is not decoration. **Those two lines are the rule.**
+
+The strategy buys when the 20-day average rises above the 60-day average, and sells when it falls back below. When you see the blue line cross above the orange one, you are watching the exact moment the system decides to buy. The lines on the chart *are* the strategy, drawn.
+
+That is also why the chart is worth looking at: you can see **why** a trade happened, not just that it did.
+
+#### 4.6.3 The buttons
+
+**Ticker buttons (VOO · SPY · QQQ · DIA · SCHD, top right of the panel)** — switch which ETF the chart shows.
+
+These are the only five instruments the system is allowed to trade. There is no bitcoin, no individual shares, no penny stocks. That is a safety rule (R1), not a missing feature — see §5.7.
+
+> **Important:** switching the button does **not** instantly redraw a different instrument. The chart is drawn from the last backtest you actually ran. If the panel says the ticker isn't available, run the backtest for that ticker (§4.6.5). An honest empty chart is better than a chart labelled "QQQ" showing VOO's prices.
+
+**Range buttons (3M · 6M · 1A · 3A · Todo)** — how much history to show.
+
+- `3M` = three months, `1A` = one year, `3A` = three years, `Todo` = everything.
+- The default is **1A** (12 months): about 250 bars, enough context, still readable.
+- **The range never changes what a bar means.** Every bar is one day, whether you are looking at three months or six years. Zooming out shows *more days*, not *smaller days*.
+- The holdout band stays shaded at every range. If a range ends before the holdout starts, the band simply does not appear — it never appears in the wrong place.
+
+**Hovering** over the chart shows that day's opening, high, low and closing price, plus any trade made that day. On days with no trade it says *"sin operación · evaluado y descartado"* — evaluated and discarded. Most days are like that.
+
+#### 4.6.4 Why this chart does not move in real time
+
+Because it would lie.
+
+The arrows on the chart come from a specific backtest run. That run was measured against a specific set of prices. If the chart pulled *today's* prices and drew *those* arrows on them, the arrows would appear at prices that never existed in the run that produced them. The picture would look convincing and be false.
+
+So the chart shows **one consistent history**: the prices and the trades from the same measurement. To update it, you re-run the backtest (§4.6.5). That is a few seconds of work, and it keeps the picture honest.
+
+A live-updating price chart is a different feature and is not built. It was deliberately not built: this strategy trades about once every two months, so a chart refreshing every second would show an enormous amount of market noise and almost no system activity.
+
+#### 4.6.5 How to (re)draw the chart
+
+From the project folder:
+
+```bash
+./services/backtest/.venv/Scripts/python.exe services/backtest/run_backtest.py --ticker VOO --years 6
+```
+
+Then press **refresh** in the app. The chart redraws from the new run.
+
+**Reading the chart honestly.** Look at where the arrows are, and then look at what the price did afterwards. Ask yourself: *if I had simply bought the ETF on the first day and never touched it, would I have had more?* In every run so far, the answer is **yes**. The chart exists to let you see that for yourself, not to flatter the strategy.
 
 ---
 
@@ -182,6 +256,31 @@ So the program demands: **expected gain must be at least 2x the round-trip cost*
 **Where does "expected gain" come from?** Not from the AI. A model that gets to declare its own profit expectations will always declare them high enough to pass. Instead it comes from one setting you must fill in yourself, `AGENT_EXPECTED_EDGE_PCT` — the average gain per trade that **a backtest has actually measured**. Until you have run a backtest that shows a real edge, leave it blank.
 
 **With it blank, every trade is refused.** That is not a bug — it is the correct state before anyone has proven the strategy makes money. Most trading bots skip this step and look profitable right up until the costs arrive.
+
+### 5.7 Why only five ETFs — and no crypto
+
+The system can trade exactly five things, and the list is written into the program:
+
+```
+VOO · SPY · QQQ · DIA · SCHD
+```
+
+There is no menu, no search box, and no way to add a ticker from the screen. You cannot trade bitcoin, Tesla, or a company you read about yesterday. This is the rule called **R1**, and it is enforced twice: at runtime, and by the TypeScript compiler. An order for anything else will not even compile.
+
+**This is a feature, not a missing feature.** Here is why, in plain terms:
+
+| | A single share or crypto | An index ETF |
+| --- | --- | --- |
+| What you own | one company | 30 to 500 companies at once |
+| Bad day | 5–15% | 0.5–1.5% |
+| Can go to zero | yes, and it has happened | effectively no |
+| Survives being wrong | sometimes | usually |
+
+With **$10**, one bad day on a single company can wipe out the experiment. A fund holding five hundred companies cannot collapse like that. The five chosen cover different styles — VOO and SPY are the whole US market, QQQ is technology, DIA is thirty large companies, SCHD is dividends — so you can compare strategies across very different behaviours without ever taking a risk that a $10 account cannot absorb.
+
+There is a second reason. The risk rules (20% maximum per trade, a $1 minimum) were **calibrated for funds**, not for things that swing 10% in an afternoon. Letting the system trade something volatile without re-tuning those rules would be the kind of helpful flexibility that one day empties the account.
+
+**If you want to widen the list**, that is a code change plus a re-tuning of the risk rules — not a setting. Chapter 18 explains why it is deliberately hard.
 
 ---
 
@@ -620,6 +719,17 @@ EVERYDAY CHECK
   Account       -> buying power, hard cap (20%), open positions
   Console       -> newest entries, any "!" reasons
   refresh       -> always safe
+
+THE CHART
+  bar        = one trading day     green = closed up      red = closed down
+  thin line  = that day's high/low (the wick)
+  blue line  = SMA 20 (fast)       orange line = SMA 60 (slow)
+  blue crosses above orange = the system's buy signal
+  green arrow = bought             red arrow = sold
+  shaded strip = holdout (never used to decide)
+  ticker buttons = VOO SPY QQQ DIA SCHD (the only 5 allowed)
+  range buttons  = 3M 6M 1A 3A Todo (default 1A; a bar is always one day)
+  redraw it -> run run_backtest.py, then press refresh
 
 BUTTONS
   Run one cycle now   = one immediate decision

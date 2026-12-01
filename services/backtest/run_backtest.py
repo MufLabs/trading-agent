@@ -74,7 +74,14 @@ def load_prices(ticker: str, start: str, end: str, *, offline: bool) -> pd.DataF
             raw.columns = [c[0].lower() for c in raw.columns]
         else:
             raw.columns = [c.lower() for c in raw.columns]
-        frame = raw[["open", "close"]].dropna()
+        # high/low are kept for candlestick rendering. The backtest itself only
+        # needs open/close, but a chart drawn from open/close alone cannot show
+        # wicks, and a candlestick without wicks is a bar chart pretending to be
+        # one. Caching them costs a few bytes.
+        wanted = [c for c in ("open", "high", "low", "close") if c in raw.columns]
+        if not {"open", "close"}.issubset(wanted):
+            raise SystemExit(f"yfinance response for {ticker} is missing open/close columns")
+        frame = raw[wanted].dropna()
         frame.to_csv(cache)
 
     frame.columns = [c.lower() for c in frame.columns]
@@ -82,6 +89,81 @@ def load_prices(ticker: str, start: str, end: str, *, offline: bool) -> pd.DataF
     if missing:
         raise SystemExit(f"cached data for {ticker} is missing columns: {missing}")
     return frame.sort_index()
+
+
+def _slice_bounds(rows: "pd.DataFrame") -> dict[str, str]:
+    """First and last date of a slice, for chart shading."""
+    if len(rows) == 0:
+        return {"start": "", "end": ""}
+    return {
+        "start": rows.index[0].strftime("%Y-%m-%d"),
+        "end": rows.index[-1].strftime("%Y-%m-%d"),
+    }
+
+
+def _moving_averages(frame: "pd.DataFrame", params: StrategyParams) -> dict[str, list]:
+    """
+    The two SMAs the rule is built on, sampled to keep the payload small.
+
+    Emitting every bar would ship ~1,500 points per line for a chart that
+    renders a few hundred pixels wide. Sampling every Nth bar loses nothing
+    visible and keeps the JSON in the tens of kilobytes. The last point is
+    always included so the line reaches the right edge of the plot.
+    """
+    close = frame["close"].astype(float)
+    fast = close.rolling(params.fast_window, min_periods=params.fast_window).mean()
+    slow = close.rolling(params.slow_window, min_periods=params.slow_window).mean()
+
+    step = max(1, len(frame) // 400)
+
+    def sample(series: "pd.Series") -> list:
+        points = []
+        for i in range(0, len(series), step):
+            value = series.iloc[i]
+            if value == value:  # NaN-safe check without importing math here
+                points.append({"date": series.index[i].strftime("%Y-%m-%d"), "value": round(float(value), 6)})
+        tail = series.index[-1]
+        if series.iloc[-1] == series.iloc[-1] and (not points or points[-1]["date"] != tail.strftime("%Y-%m-%d")):
+            points.append({"date": tail.strftime("%Y-%m-%d"), "value": round(float(series.iloc[-1]), 6)})
+        return points
+
+    return {"fast": sample(fast), "slow": sample(slow)}
+
+
+def _candles(frame: "pd.DataFrame") -> list[dict[str, object]]:
+    """
+    OHLC bars for the candlestick chart, one entry per trading day.
+
+    Unlike the moving averages this is NOT sampled. A candle is a discrete
+    event with a date; dropping every Nth one would make the chart claim the
+    market was closed on days it traded. At ~1,500 bars the payload grows by
+    roughly 100 KB, which is an acceptable price for a chart that does not
+    quietly misrepresent its own resolution.
+
+    Days missing a high or low fall back to the wider of open/close, so an
+    incomplete row still renders a plausible body instead of a zero-height wick
+    hanging off the axis.
+    """
+    has_hl = {"high", "low"}.issubset(frame.columns)
+    out: list[dict[str, object]] = []
+    for ts, row in frame.iterrows():
+        o = float(row["open"])
+        c = float(row["close"])
+        if has_hl and row["high"] == row["high"] and row["low"] == row["low"]:
+            h = float(row["high"])
+            lo = float(row["low"])
+        else:
+            h, lo = max(o, c), min(o, c)
+        out.append(
+            {
+                "date": ts.strftime("%Y-%m-%d"),
+                "open": round(o, 4),
+                "high": round(max(h, o, c), 4),
+                "low": round(min(lo, o, c), 4),
+                "close": round(c, 4),
+            }
+        )
+    return out
 
 
 def main() -> int:
@@ -214,6 +296,24 @@ def main() -> int:
         "declared_edge_per_trade": edge,
         "required_edge": required,
         "edge_clears_cost": bool(edge is not None and edge >= required),
+        # --- chart payload -------------------------------------------------
+        # The split boundaries are emitted as explicit dates rather than
+        # indices so the chart can shade the holdout without knowing how the
+        # loader partitions rows. A chart that guessed at boundaries would be
+        # able to draw the holdout in the wrong place, and shading the wrong
+        # region is worse than not shading at all.
+        "slices": {
+            "train": _slice_bounds(data_split.train),
+            "validation": _slice_bounds(data_split.validation),
+            "holdout": _slice_bounds(holdout_rows),
+        },
+        "trades": {
+            "train": [t.to_json() for t in train_result.trade_log],
+            "validation": [t.to_json() for t in val_result.trade_log],
+            "holdout": [t.to_json() for t in test_result.trade_log],
+        },
+        "moving_averages": _moving_averages(frame, params),
+        "candles": _candles(frame),
     }
     out = Path(args.out)
     out.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
