@@ -214,7 +214,9 @@ async def decide(
             status_code=504,
             detail=(
                 f"TradingAgents exceeded {settings.run_timeout_seconds:.0f}s. "
-                "Raise TAURIC_RUN_TIMEOUT_SECONDS and TAURIC_TIMEOUT_MS together."
+                "Raise TAURIC_RUN_TIMEOUT_SECONDS here; the Next.js deadline "
+                "follows automatically (TAURIC_RUN_TIMEOUT_SECONDS + margin), or "
+                "reduce TAURIC_ANALYSTS / TAURIC_MAX_TOOL_ROUNDS."
             ),
         ) from exc
     except Exception as exc:

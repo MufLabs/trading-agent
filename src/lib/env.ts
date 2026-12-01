@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  TAURIC_RUN_TIMEOUT_SECONDS_DEFAULT,
+  TAURIC_RUN_TIMEOUT_SECONDS_MAX,
+  TAURIC_TIMEOUT_MARGIN_MS,
+} from "./config";
 
 /**
  * Fail-fast configuration. A typo in the deployment must crash the worker at
@@ -31,9 +36,20 @@ const EnvSchema = z.object({
     .string()
     .regex(/^\/[A-Za-z0-9/_-]*$/, "TAURIC_DECISION_PATH must be an absolute URL path")
     .default("/v1/decision"),
-  // A multi-agent research run takes MINUTES, not the 20s single-call default.
-  // Keep this >= the Python service's TAURIC_RUN_TIMEOUT_SECONDS (in ms).
-  TAURIC_TIMEOUT_MS: z.coerce.number().int().positive().default(300_000),
+  // The Python-side deadline this TS deadline must outlive. Declared here so
+  // the derivation below is explicit and greppable from the TS side: set this
+  // to the SAME number you put in services/tauric/.env. Bounds mirror
+  // `_float("TAURIC_RUN_TIMEOUT_SECONDS", ...)` in services/tauric/config.py.
+  TAURIC_RUN_TIMEOUT_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(10)
+    .max(TAURIC_RUN_TIMEOUT_SECONDS_MAX)
+    .default(TAURIC_RUN_TIMEOUT_SECONDS_DEFAULT),
+  // OPTIONAL override. Left unset (the normal case) we DERIVE it from
+  // TAURIC_RUN_TIMEOUT_SECONDS + margin, so the two processes cannot drift.
+  // A real multi-agent run takes MINUTES, not the 20 s single-call default.
+  TAURIC_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
 
   // --- Supabase ---
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
@@ -65,7 +81,64 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+/**
+ * `Env` as every consumer actually receives it from `loadEnv`: the deadline is
+ * always resolved to a concrete number, never left undefined. Narrowing the
+ * type here (instead of lying in each adapter with `!`) means the "TS deadline
+ * must outlive the Python one" invariant is checked by the compiler, not by
+ * whoever remembers to call a helper.
+ */
+export type ResolvedEnv = Env & { readonly TAURIC_TIMEOUT_MS: number };
+
+/**
+ * Effective HTTP/worker deadline for a Python run.
+ *
+ * Derived by default (TAURIC_RUN_TIMEOUT_SECONDS * 1000 + margin) so both
+ * sides move together: raising the Python deadline automatically raises the TS
+ * one. An explicit TAURIC_TIMEOUT_MS still wins when it is LARGER, because a
+ * deployment may need extra headroom for latency. It is never allowed to be
+ * SMALLER: a TS deadline shorter than the Python one is the exact
+ * misconfiguration that produced systematic CANCELLED/REASONING in Step 3, so
+ * `loadEnv` normalises it upward (see `tauricTimeoutFloorWarning` for the log
+ * line that reports the correction).
+ */
+export function tauricTimeoutMs(env: ResolvedEnv): number {
+  return env.TAURIC_TIMEOUT_MS;
+}
+
+/**
+ * Derived floor for TAURIC_TIMEOUT_MS. Exported for tests and docs so the
+ * formula exists in exactly one place.
+ */
+export function tauricTimeoutFloorMs(runTimeoutSeconds: number): number {
+  return runTimeoutSeconds * 1000 + TAURIC_TIMEOUT_MARGIN_MS;
+}
+
+/**
+ * Advisory: returned when the operator pinned TAURIC_TIMEOUT_MS below the
+ * Python deadline and we raised it. Reporting instead of throwing keeps a
+ * deploy bootable (the failure mode is only "slower", never "unsafe") while
+ * making the override visible in logs.
+ */
+export function tauricTimeoutFloorWarning(env: Env): string | undefined {
+  const derived = tauricTimeoutFloorMs(env.TAURIC_RUN_TIMEOUT_SECONDS);
+  if (env.TAURIC_TIMEOUT_MS === undefined) return undefined;
+  if (env.TAURIC_TIMEOUT_MS >= derived) return undefined;
+  return (
+    `TAURIC_TIMEOUT_MS=${env.TAURIC_TIMEOUT_MS} is below ` +
+    `TAURIC_RUN_TIMEOUT_SECONDS*1000+${TAURIC_TIMEOUT_MARGIN_MS}=${derived}; ` +
+    `using ${derived} so the Python 504 always wins the race.`
+  );
+}
+
+/**
+ * Accepts a plain object rather than `NodeJS.ProcessEnv` so tests can pass a
+ * literal without fabricating `NODE_ENV`; every real caller passes
+ * `process.env`, which satisfies it structurally.
+ */
+export function loadEnv(
+  source: Readonly<Record<string, string | undefined>> = process.env,
+): ResolvedEnv {
   // Empty .env values ("OPENAI_BASE_URL=") must behave as "not set".
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
@@ -78,7 +151,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .join("; ");
     throw new Error(`Invalid worker environment: ${issues}`);
   }
-  return parsed.data;
+
+  // Normalise the deadline here, once, so every consumer (worker Gate 2,
+  // TauricReasoningClient, the Next.js route) reads the SAME correct number
+  // and none of them has to remember to call a helper.
+  const floor = tauricTimeoutFloorMs(parsed.data.TAURIC_RUN_TIMEOUT_SECONDS);
+  return {
+    ...parsed.data,
+    TAURIC_TIMEOUT_MS: Math.max(parsed.data.TAURIC_TIMEOUT_MS ?? floor, floor),
+  };
 }
 
 /** Lazy, explicit secret access: fails at the call site, never at import time. */

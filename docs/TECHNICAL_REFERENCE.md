@@ -130,7 +130,7 @@ Next.js / TypeScript (ORCHESTRATOR — unchanged)   Python / FastAPI (REASONING 
 ```
 
 - The Python service is a **reasoning adapter**, exactly like `llm-openai.ts`. It cannot place, enlarge or skip an order.
-- `NVIDIA_API_KEY` lives **only** in `services/tauric/.env`. Next.js knows only `TAURIC_BASE_URL`, `TAURIC_SERVICE_TOKEN`, `TAURIC_DECISION_PATH`, `TAURIC_TIMEOUT_MS`.
+- `NVIDIA_API_KEY` lives **only** in `services/tauric/.env`. Next.js knows only `TAURIC_BASE_URL`, `TAURIC_SERVICE_TOKEN`, `TAURIC_DECISION_PATH`, `TAURIC_RUN_TIMEOUT_SECONDS` (and the derived `TAURIC_TIMEOUT_MS`).
 - 6 GB local VRAM is never used: `requirements.txt` contains no `torch`, `transformers`, `vllm` or `ollama`; both `quick_think_provider` and `deep_think_provider` are forced to `"nvidia"`.
 - Failure is fail-closed: Python down / bad token / no NIM key / timeout / non-2xx / oversize body ⇒ `CANCELLED / REASONING`, **no fallback provider and no guessed HOLD**.
 
@@ -323,7 +323,8 @@ Full environment variable table:
 | `TAURIC_BASE_URL` | `http://127.0.0.1:8000` | `LLM_MODE=tauric` | Python service origin (no trailing slash required) |
 | `TAURIC_SERVICE_TOKEN` | — | `LLM_MODE=tauric` | Shared secret sent as `X-Tauric-Token`; must be byte-identical to the Python `.env` |
 | `TAURIC_DECISION_PATH` | `/v1/decision` | — | Absolute path, regex-validated (`^\/[A-Za-z0-9/_-]*$`) |
-| `TAURIC_TIMEOUT_MS` | `300000` | — | Gate 2 + HTTP `AbortController` deadline; keep ≥ `TAURIC_RUN_TIMEOUT_SECONDS × 1000` |
+| `TAURIC_RUN_TIMEOUT_SECONDS` | `900` | `LLM_MODE=tauric` | **The only deadline to set.** Must equal the Python `.env` value. 10–3600. |
+| `TAURIC_TIMEOUT_MS` | derived | — | `TAURIC_RUN_TIMEOUT_SECONDS × 1000 + 15000` (default `915000`). Gate 2 + HTTP `AbortController` share this number. A lower pinned value is raised to the floor and logged; a higher one is honoured. |
 
 > **`NVIDIA_API_KEY` must NEVER appear in this file or in any Next.js env.** It belongs exclusively to `services/tauric/.env`. The complete Python-side variable table is in **§17.4**.
 | `NEXT_PUBLIC_SUPABASE_URL` | — | production | Public project URL |
@@ -554,7 +555,9 @@ There is deliberately **no retry of order submission** anywhere in this function
 - `DEFAULT_MOCK_DECISION` — `{"action":"BUY","ticker":"voo","amount_usd":1.5,"rationale":"..."}` (15% of $10, under the $2.00 cap).
 - `ReasoningFactoryOptions { rawJson?: string }` — CLI override for guardrail rehearsals.
 - `createReasoningClient(env: Env, options = {}): ReasoningClient` — `openai` → `OpenAiReasoningClient` with `requireEnv(OPENAI_API_KEY)`; `ollama` → the **same** class with `OLLAMA_BASE_URL`/`OLLAMA_MODEL`/`OLLAMA_API_KEY`; **`tauric` → `new TauricReasoningClient({ baseUrl: env.TAURIC_BASE_URL, serviceToken: requireEnv(env.TAURIC_SERVICE_TOKEN, ...), timeoutMs: env.TAURIC_TIMEOUT_MS, decisionPath: env.TAURIC_DECISION_PATH })`**; `mock` → `MockReasoningClient(options.rawJson ?? env.MOCK_LLM_RESPONSE ?? DEFAULT_MOCK_DECISION)`; exhaustive `never` check on `LLM_MODE`.
-- `reasoningTimeoutMs(env: Env): number` — **Step 3 addition.** Returns `env.TAURIC_TIMEOUT_MS` when `LLM_MODE === "tauric"`, otherwise `env.LLM_TIMEOUT_MS`. A single OpenAI tool call fits in 20 s; a TradingAgents multi-agent run takes minutes. The worker's `withTimeout` (Gate 2) and the HTTP client's `AbortController` must use the **same** number, otherwise the worker would cancel a healthy run or hang after the client aborted. This is the only timeout-related change required in the Next.js app.
+- `reasoningTimeoutMs(env: ResolvedEnv): number` — **Step 3 addition, corrected in Step 4.** Returns `tauricTimeoutMs(env)` when `LLM_MODE === "tauric"`, otherwise `env.LLM_TIMEOUT_MS`. A single OpenAI tool call fits in 20 s; a TradingAgents multi-agent run takes minutes. The worker's `withTimeout` (Gate 2) and the HTTP client's `AbortController` must use the **same** number, otherwise the worker would cancel a healthy run or hang after the client aborted. `ResolvedEnv` guarantees `TAURIC_TIMEOUT_MS` is a concrete number, and `loadEnv` guarantees it is ≥ `TAURIC_RUN_TIMEOUT_SECONDS × 1000 + 15000`, so Gate 2 can no longer fire before the Python 504.
+- `loadEnv(source?): ResolvedEnv` — parses and **normalises** the deadline. This is the single place where the cross-process invariant is enforced; no caller needs to remember it.
+- `tauricTimeoutFloorMs(runTimeoutSeconds)` / `tauricTimeoutFloorWarning(env)` — the derivation formula and the advisory printed when an operator's pinned `TAURIC_TIMEOUT_MS` was raised to the floor.
 
 ### 7.3 `worker/index.ts` — CLI entry point
 
@@ -814,7 +817,8 @@ LLM_MODE=tauric
 TAURIC_BASE_URL=http://127.0.0.1:8000
 TAURIC_SERVICE_TOKEN=<the SAME secret as the Python .env>
 TAURIC_DECISION_PATH=/v1/decision
-TAURIC_TIMEOUT_MS=300000
+TAURIC_RUN_TIMEOUT_SECONDS=900
+# TAURIC_TIMEOUT_MS is derived: 900000 + 15000 margin = 915000
 ```
 
 ```bash
@@ -888,7 +892,7 @@ with sandbox isolation disabled. Plain `npm run build` works in a normal local/C
 - **No P&L chart, no order-fill polling.** `trades.status` is written as `SUBMITTED`; a future worker could reconcile fills via `getOrderByClientOrderId`.
 - **`MARKET_HOURS_ONLY=false` by default** because paper accounts queue orders outside regular hours.
 - **Step 3 is reasoning-only by design.** TradingAgents emits a **rating**, not a sized order; `projection.py` converts it deterministically. It analyses **one configured instrument** (`TAURIC_ANALYSIS_TICKER=SPY`) as a broad-market proxy, not all five ETFs. `Underweight` and `REVIEW` collapse to HOLD because the MVP is long-only.
-- **Runs take minutes.** The 20 s `LLM_TIMEOUT_MS` is replaced by `TAURIC_TIMEOUT_MS=300000` only in `tauric` mode. Vercel Hobby functions cap at 60 s; hosted multi-agent cron needs a long-running host, a raised `maxDuration`, or a reduced analyst set.
+- **Runs take minutes.** The 20 s `LLM_TIMEOUT_MS` is replaced by `TAURIC_TIMEOUT_MS` only in `tauric` mode. That value is **derived**: `TAURIC_RUN_TIMEOUT_SECONDS * 1000 + 15000` (default 915 000 ms). Set only `TAURIC_RUN_TIMEOUT_SECONDS`, and set it to the same number as the Python `.env`. Vercel Hobby functions cap at 60 s; hosted multi-agent cron needs a long-running host, a raised `maxDuration`, or a reduced analyst set.
 - **Single-flight serialisation.** `TradingAgentsGraph` mutates process-global config, so the Python service allows one run at a time; a second concurrent cycle gets `503 Analysis slot busy`. Concurrent analyst agents inside one run still execute in parallel on NIM GPUs.
 - **Upstream package / NIM key not installed here.** See §14 verification boundary and §17.2.
 - **Recommended next steps:** install the pinned upstream commit and run one real NIM multi-agent cycle with `AGENT_DRY_RUN=true`; cost/latency tuning via `TAURIC_ANALYSTS`, `TAURIC_MAX_DEBATE_ROUNDS`, `TAURIC_MAX_TOOL_ROUNDS`; live paper-cycle rehearsal with credentials; expanded integration tests against a Supabase test project; deployment to Vercel with cron (or a long-running host); optional Anthropic native `tool_use` adapter (a fifth `ReasoningClient` case, no other changes).
@@ -999,14 +1003,14 @@ The upstream repository was inspected first (README, `default_config.py`, `llm_c
 | `TAURIC_MAX_RISK_ROUNDS` | `1` | 1–5 |
 | `TAURIC_MAX_TOOL_ROUNDS` | `6` | 1–20 |
 | `TAURIC_TEMPERATURE` | `0` | 0–2 |
-| `TAURIC_RUN_TIMEOUT_SECONDS` | `300` | 10–3600; Python-side hard deadline → HTTP 504 |
+| `TAURIC_RUN_TIMEOUT_SECONDS` | `900` | 10–3600; Python-side hard deadline → HTTP 504. Must equal the root `.env` value. |
 | `TAURIC_QUEUE_TIMEOUT_SECONDS` | `10` | 1–120; wait for the single-flight slot → HTTP 503 |
 | `TAURIC_RATIONALE_CHARS` | `600` | 80–1000; also capped at 1000 by the schema and 4000 bytes |
 | `TAURIC_HOST` / `TAURIC_PORT` | `127.0.0.1` / `8000` | Localhost-only by default |
 | `TAURIC_DATA_DIR` | `services/tauric/.data` | Upstream logs/cache/memory paths (set as `TRADINGAGENTS_*` before import) |
 | `SEC_EDGAR_USER_AGENT`, `FRED_API_KEY` | optional | Upstream data-vendor identities (no key needed for SEC's User-Agent) |
 
-**Next.js only — `.env` / `.env.local`** (see §4.8): `LLM_MODE=tauric`, `TAURIC_BASE_URL`, `TAURIC_SERVICE_TOKEN`, `TAURIC_DECISION_PATH`, `TAURIC_TIMEOUT_MS`. **Never put `NVIDIA_API_KEY` here.**
+**Next.js only — `.env` / `.env.local`** (see §4.8): `LLM_MODE=tauric`, `TAURIC_BASE_URL`, `TAURIC_SERVICE_TOKEN`, `TAURIC_DECISION_PATH`, `TAURIC_RUN_TIMEOUT_SECONDS`. `TAURIC_TIMEOUT_MS` is derived and normally should not be set. **Never put `NVIDIA_API_KEY` here.**
 
 ### 17.5 Python function reference
 
@@ -1183,7 +1187,7 @@ There is intentionally **no fallback** to OpenAI, Ollama, mock, a local model or
 ### 17.12 Deployment, cost and concurrency notes
 
 - Bind the Python service to `127.0.0.1` by default. If the two stacks are deployed separately, put it behind TLS on a private network — a shared secret in a header alone is not sufficient over the public internet.
-- A multi-agent run takes **minutes**. `reasoningTimeoutMs()` raises the worker deadline to `TAURIC_TIMEOUT_MS` (300 000 ms) only in `tauric` mode; `TAURIC_RUN_TIMEOUT_SECONDS` and `TAURIC_TIMEOUT_MS` must be raised **together**.
+- A multi-agent run takes **minutes**. `reasoningTimeoutMs()` raises the worker deadline to `TAURIC_TIMEOUT_MS` — derived as `TAURIC_RUN_TIMEOUT_SECONDS × 1000 + 15000` (default 915 000 ms) — only in `tauric` mode. Set `TAURIC_RUN_TIMEOUT_SECONDS` identically in both `.env` files; do not set `TAURIC_TIMEOUT_MS` by hand.
 - Vercel Hobby functions cap at 60 s (Pro up to 300 s with `maxDuration`). For hosted cron, use a long-running host for the worker + Python service, raise the limit, or reduce `TAURIC_ANALYSTS` / `TAURIC_MAX_TOOL_ROUNDS`. A timed-out cycle is still `CANCELLED`, never a half-submitted order.
 - Every analyst adds NIM token cost and latency. Start with `TAURIC_ANALYSTS=market,news`, `TAURIC_MAX_DEBATE_ROUNDS=1`, `TAURIC_MAX_RISK_ROUNDS=1`, `TAURIC_MAX_TOOL_ROUNDS=6`.
 - Runs are serialised **between** requests (process-global upstream config), but analyst agents still run **in parallel inside one run** on remote NIM GPUs. The local 6 GB GPU is never allocated.

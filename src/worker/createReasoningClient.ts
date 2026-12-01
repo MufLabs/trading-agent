@@ -1,8 +1,8 @@
 import { MockReasoningClient } from "../adapters/llm-mock";
 import { OpenAiReasoningClient } from "../adapters/llm-openai";
 import { TauricReasoningClient } from "../adapters/llm-tauric";
-import { requireEnv } from "../lib/env";
-import type { Env } from "../lib/env";
+import { requireEnv, tauricTimeoutMs } from "../lib/env";
+import type { ResolvedEnv } from "../lib/env";
 import type { ReasoningClient } from "../lib/ports";
 
 /** $1.50 of a $10 account = 15%, comfortably under the $2.00 hard cap. */
@@ -31,7 +31,7 @@ export interface ReasoningFactoryOptions {
  * and return an untrusted raw string, so the worker never changes.
  */
 export function createReasoningClient(
-  env: Env,
+  env: ResolvedEnv,
   options: ReasoningFactoryOptions = {},
 ): ReasoningClient {
   switch (env.LLM_MODE) {
@@ -84,8 +84,13 @@ export function createReasoningClient(
  * run takes minutes. The worker's `withTimeout` Gate 2 and the HTTP client's
  * own AbortController must use the SAME number, otherwise the worker would
  * cancel a still-healthy Python run (or wait forever after the client aborted).
- * This is the ONLY timeout-related change required in the Next.js application.
+ *
+ * In `tauric` mode `env.TAURIC_TIMEOUT_MS` is already normalised by `loadEnv`
+ * to at least `TAURIC_RUN_TIMEOUT_SECONDS * 1000 + margin`, so the Python 504
+ * always fires before the TS abort. `tauricTimeoutMs` is the documented alias
+ * for that normalised value; reading it through `Env` keeps the invariant true
+ * even for callers that build an Env object by hand.
  */
-export function reasoningTimeoutMs(env: Env): number {
-  return env.LLM_MODE === "tauric" ? env.TAURIC_TIMEOUT_MS : env.LLM_TIMEOUT_MS;
+export function reasoningTimeoutMs(env: ResolvedEnv): number {
+  return env.LLM_MODE === "tauric" ? tauricTimeoutMs(env) : env.LLM_TIMEOUT_MS;
 }

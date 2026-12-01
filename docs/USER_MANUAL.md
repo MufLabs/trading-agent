@@ -239,7 +239,7 @@ and first start Ollama on your computer with `ollama serve` and `ollama pull qwe
 LLM_MODE=tauric
 TAURIC_BASE_URL=http://127.0.0.1:8000
 TAURIC_SERVICE_TOKEN=the-same-long-password-in-both-files
-TAURIC_TIMEOUT_MS=300000
+TAURIC_RUN_TIMEOUT_SECONDS=900
 ```
 
 > The NVIDIA key goes into a **different, private file** (`services/tauric/.env`), never into `.env` or `.env.local`. If you are not comfortable running two programs, simply stay with `LLM_MODE=openai` — the app is complete without research mode.
@@ -501,7 +501,7 @@ The halt is saved **before** anything else, so even if step 4 fails completely, 
 | Every cycle says `CANCELLED / VALIDATION` with the local AI | Your Ollama model does not support tool/function calling. | Use a tool-capable model (e.g. `qwen2.5:7b`) or switch to `LLM_MODE=openai` / `mock`. |
 | Every cycle says `CANCELLED / REASONING` | The AI timed out or the key/endpoint is wrong. | Check `OPENAI_API_KEY`, `OLLAMA_BASE_URL`, and that Ollama is running. |
 | `CANCELLED / REASONING` and the top badge says `llm: tauric` | The Python research program is not running, the address is wrong, the shared token does not match, or the NVIDIA key is missing. | See the research-mode checklist in Chapter 19.6. **No order was placed** — this is the safe outcome. |
-| A cycle takes many minutes and then says `CANCELLED / REASONING` | The research team took longer than the 5-minute deadline. | Ask a technical helper to raise `TAURIC_TIMEOUT_MS` and `TAURIC_RUN_TIMEOUT_SECONDS` together, or reduce `TAURIC_ANALYSTS`. |
+| A cycle takes many minutes and then says `CANCELLED / REASONING` | The research team needed more time than the deadline allows. | Ask a technical helper to raise `TAURIC_RUN_TIMEOUT_SECONDS` (the same number in both `.env` files — the main app now follows it automatically), or reduce `TAURIC_ANALYSTS`. |
 | `503 NVIDIA_API_KEY is not configured` (in the Python terminal) | The NVIDIA key is missing from `services/tauric/.env`. | Add the `nvapi-...` key there and restart the Python program. It must **never** go into the Next.js settings file. |
 | Python program refuses to start: `TAURIC_SERVICE_TOKEN is required` | The shared token was left blank in `services/tauric/.env`. | Copy `.env.example` to `.env` and set one long random value — the same one as in `.env.local`. |
 | `401 Unauthorized` when testing the Python service directly | Wrong `X-Tauric-Token` header. | Use the exact same token as the Python `.env`. |
@@ -719,7 +719,7 @@ Put these lines in `.env.local` (replacing the `LLM_MODE=...` line you had):
 LLM_MODE=tauric
 TAURIC_BASE_URL=http://127.0.0.1:8000
 TAURIC_SERVICE_TOKEN=the-exact-same-long-password
-TAURIC_TIMEOUT_MS=300000
+TAURIC_RUN_TIMEOUT_SECONDS=900
 ```
 
 Then:
@@ -741,7 +741,7 @@ Work down this list:
 3. **Does health say `"nvidiaKeyConfigured": false`?** The NVIDIA key is missing or blank in `services/tauric/.env`. Add it and restart Terminal A.
 4. **Is the shared token identical in both files?** Copy and paste it — one extra space breaks it.
 5. **Did you restart the app after editing `.env.local`?** Settings are read when the program starts.
-6. **Did the cycle take longer than five minutes?** Ask a helper to raise `TAURIC_TIMEOUT_MS` (in `.env.local`) and `TAURIC_RUN_TIMEOUT_SECONDS` (in the Python `.env`) **together**, or reduce `TAURIC_ANALYSTS` to `market`.
+6. **Did the cycle take longer than the deadline?** Ask a helper to raise `TAURIC_RUN_TIMEOUT_SECONDS` (use the same number in the Python `.env` and `.env.local`; the main app derives its own wait from it), or reduce `TAURIC_ANALYSTS` to `market`.
 7. **Does the Python terminal say `model not found`?** The NVIDIA model names need updating to ids your key can actually see.
 8. **Seeing `CANCELLED / REASONING` in the log?** That means the safety system worked: no guess was made, no order was sent. Fix the item above, then run one cycle again.
 9. **In a hurry?** Press the Kill Switch if you are worried, or just switch back to the simple mode (19.7).

@@ -21,12 +21,15 @@ caches and the memory log stay inside this service's own data directory.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 SERVICE_DIR = Path(__file__).resolve().parent
 DATA_DIR = SERVICE_DIR / ".data"
@@ -41,6 +44,18 @@ NIM_KEY_ENV = "NVIDIA_API_KEY"
 
 VALID_ANALYSTS = ("market", "social", "news", "fundamentals")
 _TICKER_RE = re.compile(r"^[A-Za-z]{1,5}$")
+
+# --- Cross-process deadline contract -------------------------------------
+# Mirrors TAURIC_TIMEOUT_MARGIN_MS in src/lib/config.ts. The TS worker gives a
+# run (run_timeout_seconds * 1000 + margin) ms before it aborts; this service
+# gives up at run_timeout_seconds so it can answer with a structured 504 first.
+# Keep these two numbers equal. A mismatch is not unsafe -- the TS abort still
+# stops the wait -- but it downgrades the error from "which analyst stage ran
+# long" to a bare timeout.
+TS_TIMEOUT_MARGIN_SECONDS = 15
+# Headroom that must remain inside the margin after the longest possible queue
+# wait, covering HTTP round trip and the decision projection on the TS side.
+QUEUE_MARGIN_HEADROOM_SECONDS = 5
 
 
 def _env(name: str, default: str) -> str:
@@ -167,6 +182,28 @@ def load_settings() -> Settings:
     data_dir = Path(_env("TAURIC_DATA_DIR", str(DATA_DIR))).resolve()
     _prepare_upstream_environment(data_dir)
 
+    # Default MUST equal TAURIC_RUN_TIMEOUT_SECONDS_DEFAULT in src/lib/config.ts
+    # and the value in .env.example. It was previously 300 while .env.example
+    # said 900, so an unset variable produced a silent 3x drift between the two
+    # processes -- the root cause of the Step 3 CANCELLED/REASONING storm.
+    run_timeout_seconds = _float("TAURIC_RUN_TIMEOUT_SECONDS", 900.0, 10.0, 3600.0)
+    queue_timeout_seconds = _float("TAURIC_QUEUE_TIMEOUT_SECONDS", 10.0, 1.0, 120.0)
+
+    # The TS deadline is derived as run + margin. Warn (never fail) when the
+    # margin cannot absorb this queue wait, so an operator who raises
+    # TAURIC_QUEUE_TIMEOUT_SECONDS learns that TAURIC_TIMEOUT_MS must grow too.
+    if queue_timeout_seconds + QUEUE_MARGIN_HEADROOM_SECONDS > TS_TIMEOUT_MARGIN_SECONDS:
+        logger.warning(
+            "TAURIC_QUEUE_TIMEOUT_SECONDS=%.0fs exceeds the TS deadline's %.0fs "
+            "margin (minus %.0fs for the HTTP round trip). A run that waits for "
+            "the lock could still be aborted by Next.js before this service "
+            "answers. Set TAURIC_TIMEOUT_MS=%d explicitly to keep the 504 first.",
+            queue_timeout_seconds,
+            TS_TIMEOUT_MARGIN_SECONDS,
+            QUEUE_MARGIN_HEADROOM_SECONDS,
+            int((run_timeout_seconds + queue_timeout_seconds + QUEUE_MARGIN_HEADROOM_SECONDS) * 1000),
+        )
+
     return Settings(
         service_token=service_token,
         # Read through os.environ (not _env) so a blank value is unambiguously
@@ -177,8 +214,8 @@ def load_settings() -> Settings:
         nim_deep_model=deep_model,
         analysis_ticker=analysis_ticker,
         analysts=analysts,
-        run_timeout_seconds=_float("TAURIC_RUN_TIMEOUT_SECONDS", 300.0, 10.0, 3600.0),
-        queue_timeout_seconds=_float("TAURIC_QUEUE_TIMEOUT_SECONDS", 10.0, 1.0, 120.0),
+        run_timeout_seconds=run_timeout_seconds,
+        queue_timeout_seconds=queue_timeout_seconds,
         rationale_chars=_int("TAURIC_RATIONALE_CHARS", 600, 80, 1000),
         max_debate_rounds=_int("TAURIC_MAX_DEBATE_ROUNDS", 1, 1, 5),
         max_risk_rounds=_int("TAURIC_MAX_RISK_ROUNDS", 1, 1, 5),

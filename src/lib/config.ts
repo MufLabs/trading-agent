@@ -48,6 +48,36 @@ export const MAX_ALLOCATION_PCT = 0.2;
 /** Defense-in-depth: reject dust orders below the broker's $1 notional minimum. */
 export const MIN_ORDER_NOTIONAL_USD = 1.0;
 
+/**
+ * Mirrors `TAURIC_RUN_TIMEOUT_SECONDS` in services/tauric/config.py, which is
+ * the authority: it aborts the TradingAgents run at this deadline and returns a
+ * clean HTTP 504 that names the stage that ran long.
+ *
+ * 900 s, not 300 s. The two sides previously disagreed -- .env.example said 300
+ * while config.py's default was 900 -- so an operator who never set the variable
+ * got a TS deadline of 300 s against a Python deadline of 900 s. Every real
+ * cycle then died as a bare CANCELLED/REASONING while Python was still working.
+ * A multi-agent run with the news + fundamentals analysts genuinely needs this
+ * window on NIM. Keep all three in sync: this constant, config.py, .env.example.
+ *
+ * The TS deadline is DERIVED from this value (plus margin) rather than being
+ * configured independently. A comment is not a guarantee; derivation is.
+ */
+export const TAURIC_RUN_TIMEOUT_SECONDS_DEFAULT = 900;
+
+/** Max accepted value, matching the `max` bound in config.py's `_float`. */
+export const TAURIC_RUN_TIMEOUT_SECONDS_MAX = 3600;
+
+/**
+ * Slack added on top of the Python deadline so the PYTHON timeout always fires
+ * first. Whoever gives up last produces the better error: Python returns a
+ * structured 504 explaining which analyst stage ran long, whereas a TS-side
+ * abort only knows that time ran out. 15 s covers queue wait
+ * (`TAURIC_QUEUE_TIMEOUT_SECONDS`, max 120 s is the worst case; see warning in
+ * reasoningTimeoutMs) plus HTTP overhead and the decision projection.
+ */
+export const TAURIC_TIMEOUT_MARGIN_MS = 15_000;
+
 /** Bound untrusted LLM output before JSON.parse (memory / log abuse guard). */
 export const MAX_RAW_LLM_OUTPUT_BYTES = 8 * 1024;
 

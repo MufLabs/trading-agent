@@ -113,7 +113,7 @@ Terminal B — Next.js app:
 LLM_MODE=tauric
 TAURIC_BASE_URL=http://127.0.0.1:8000
 TAURIC_SERVICE_TOKEN=<same value as the Python .env>
-TAURIC_TIMEOUT_MS=300000
+TAURIC_RUN_TIMEOUT_SECONDS=900
 npm run dev
 ```
 
@@ -250,7 +250,7 @@ python -m services.tauric.selftest
 | `NVIDIA_NIM_BASE_URL must be exactly ...` | Restore `https://integrate.api.nvidia.com/v1`; the key is host-pinned on purpose |
 | `502 ... model not found` / `404` from NIM | List `/v1/models` and copy exact ids into the two model variables |
 | Analysts produce tool-call errors | Use tool/function-calling capable NIM models; a plain completion model will not work |
-| `504 TradingAgents exceeded 300s` | Raise `TAURIC_RUN_TIMEOUT_SECONDS` **and** `TAURIC_TIMEOUT_MS` together; reduce `TAURIC_ANALYSTS` / `TAURIC_MAX_TOOL_ROUNDS` |
+| `504 TradingAgents exceeded 900s` | Raise `TAURIC_RUN_TIMEOUT_SECONDS` here (the Next.js deadline follows automatically); reduce `TAURIC_ANALYSTS` / `TAURIC_MAX_TOOL_ROUNDS` |
 | `CANCELLED / REASONING` in the dashboard | Python service down, wrong `TAURIC_BASE_URL`, token mismatch, or timeout. No order was placed |
 | `CANCELLED / VALIDATION` in the dashboard | Response shape drifted between the two stacks. Re-run the self-test and compare `contracts.py` with `decision-schema.ts` |
 | Slow first run | yfinance / news / SEC EDGAR fetches plus a cold NIM model. Expected |
@@ -264,8 +264,10 @@ python -m services.tauric.selftest
   the service behind TLS on a private network; the shared secret in a header is
   not sufficient over the public internet.
 * A multi-agent run takes **minutes**, while the default `LLM_TIMEOUT_MS` in the
-  Next.js worker is 20 s. `LLM_MODE=tauric` switches the worker to
-  `TAURIC_TIMEOUT_MS` (default 300 000 ms) via `reasoningTimeoutMs()`.
+  Next.js worker is 20 s. `LLM_MODE=tauric` switches the worker to a deadline
+  **derived** from this service's value via `reasoningTimeoutMs()`:
+  `TAURIC_RUN_TIMEOUT_SECONDS * 1000 + 15 000` ms (default 915 000). Set only
+  `TAURIC_RUN_TIMEOUT_SECONDS`, identically in both `.env` files.
 * Vercel serverless functions have a maximum duration (60 s on Hobby, up to
   300 s on Pro with `maxDuration`). For hosted cron either raise the limit,
   reduce the analyst set, or run the Python service + worker on a long-running

@@ -2,7 +2,7 @@ import "dotenv/config";
 import { SimulatedAlpacaPaperBroker } from "../adapters/alpaca-simulated";
 import { ConsoleAuditSink, EnvControlPlane, StaticAccountState } from "../adapters/local-state";
 import { MAX_ALLOCATION_PCT } from "../lib/config";
-import { loadEnv } from "../lib/env";
+import { loadEnv, tauricTimeoutFloorWarning } from "../lib/env";
 import { safeErrorMessage } from "../lib/errors";
 import { createReasoningClient, reasoningTimeoutMs } from "./createReasoningClient";
 import { runTradingCycle } from "./runTradingCycle";
@@ -20,6 +20,12 @@ function cliDecision(): string | undefined {
  */
 async function main(): Promise<void> {
   const env = loadEnv();
+
+  // Surface a corrected deadline instead of letting the operator believe a
+  // pinned TAURIC_TIMEOUT_MS is in effect. Safe to warn: the correction only
+  // ever makes the wait LONGER, never shortens it.
+  const deadlineWarning = tauricTimeoutFloorWarning(env);
+  if (deadlineWarning !== undefined) console.warn(`[worker] ${deadlineWarning}`);
 
   const deps: WorkerDeps = {
     reasoning: createReasoningClient(env, { rawJson: cliDecision() }),
