@@ -48,6 +48,102 @@ export const MAX_ALLOCATION_PCT = 0.2;
 /** Defense-in-depth: reject dust orders below the broker's $1 notional minimum. */
 export const MIN_ORDER_NOTIONAL_USD = 1.0;
 
+// --- R5: transaction-cost policy -------------------------------------------
+//
+// Why this exists at all: Alpaca charges $0.00 commission on US equities, so
+// a naive implementation concludes trading is free. It is not. Three costs
+// are unavoidable and none of them appears on a commission line:
+//
+//   1. Half the bid-ask spread, paid on BOTH sides of a round trip.
+//   2. Regulatory fees on SELLS (SEC Section 31 + FINRA TAF).
+//   3. Slippage between the decision and the fill.
+//
+// The rounding matters more than the fees. A broker that rounds the fill to
+// whole cents hands you a fractional loss on EVERY order; on a $2 notional
+// that rounding alone can rival the spread. Modelling it explicitly is the
+// difference between a backtest that tells the truth and one that flatters.
+//
+// These are deliberately NOT env vars. A misconfigured deploy must not be
+// able to convince the gate that trading is free.
+
+/** Alpaca equity commission. Currently $0.00; kept explicit so a future change is a code review. */
+export const BROKER_COMMISSION_USD = 0;
+
+/**
+ * Half-spread cost, in basis points of notional, charged per side.
+ * 1 bp = 0.01%. Broad ETFs (SPY/VOO) quote ~1 bp spreads, so a round trip
+ * costs roughly 2 bp. Conservative default for liquid US equity ETFs; raise
+ * it for anything narrower-liquidity.
+ */
+export const HALF_SPREAD_BPS = 1;
+
+/**
+ * Expected slippage, in basis points of notional, charged per side. Covers
+ * the gap between the price the decision was based on and the actual fill.
+ * Conservative for fractional ETF market orders.
+ */
+export const SLIPPAGE_BPS = 2;
+
+/**
+ * SEC Section 31 transaction fee on equity SELLS, as a fraction of trade value.
+ *
+ * Verified against Alpaca's own Brokerage Fee Schedule
+ * (files.alpaca.markets/disclosures/library/BrokFeeSched.pdf), which states
+ * verbatim: "SEC Transaction Fee | When sells only | $0.0000206 * Trade
+ * Value". An earlier draft of this file used 0.0000278, an older rate taken
+ * from a generic SEC advisory rather than from the broker that actually
+ * charges it. The broker's own schedule wins: it is the number that appears on
+ * the statement.
+ */
+export const SEC_SECTION_31_RATE = 0.0000206;
+
+/**
+ * FINRA Trading Activity Fee on equity SELLS.
+ *
+ * Alpaca's schedule lists "$0 per share" for equities. The TAF is therefore
+ * modelled at zero here rather than at the FINRA headline rate: on this
+ * broker it does not reach the customer for stocks/ETFs. Kept as an explicit
+ * named constant so the absence is a decision on the record, not an omission
+ * someone later "fixes" by adding a fee the broker never charges.
+ *
+ * (Do not copy the $0.000166/share figure from FINRA or the 2026 Robinhood
+ * rate here without confirming Alpaca's schedule again -- they charge it on
+ * options, not on equities.)
+ */
+export const FINRA_TAF_PER_SHARE = 0;
+
+/**
+ * FINRA Consolidated Audit Trail (CAT) fee, per executed equivalent share.
+ * Charged on BOTH buys and sells, unlike the SEC fee. 1 NMS share = 1
+ * executed equivalent share.
+ *
+ * This cost is easy to forget precisely because it applies symmetrically and
+ * is tiny per share -- but it is charged twice per round trip.
+ */
+export const CAT_FEE_PER_EQUIVALENT_SHARE = 0.000003;
+
+/** Alpaca's fractional-share fill price granularity. Fills round to $0.0001. */
+export const PRICE_TICK_USD = 0.0001;
+
+/**
+ * MINIMUM EDGE REQUIRED TO TRADE, as a ratio of round-trip cost.
+ *
+ * The gate requires the expected move to beat costs by this multiple, not
+ * merely equal them: a strategy that only breaks even before taxes and
+ * mistakes is still a losing strategy. 2x means the modelled edge must be
+ * at least double the round-trip cost.
+ */
+export const MIN_EDGE_TO_COST_RATIO = 2;
+
+/**
+ * Minimum notional below which an order is rejected outright on cost grounds,
+ * regardless of any modelled edge. At $2.00 a 2 bp spread is $0.0004 and the
+ * tick-rounding is $0.0001 -- costs are small in absolute dollars but the
+ * gate still needs the model to justify them. This floor exists so a real
+ * edge never has to be assumed for an order too small to measure.
+ */
+export const MIN_ECONOMICAL_NOTIONAL_USD = 1.0;
+
 /**
  * Mirrors `TAURIC_RUN_TIMEOUT_SECONDS` in services/tauric/config.py, which is
  * the authority: it aborts the TradingAgents run at this deadline and returns a

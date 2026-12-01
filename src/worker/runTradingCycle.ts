@@ -63,6 +63,20 @@ export interface WorkerDeps {
   readonly control: ControlPlane;
   readonly broker: BrokerGateway;
   readonly audit: AuditSink;
+  /**
+   * Measured expected gross return per trade, as a FRACTION, used by R5.
+   *
+   * REQUIRED, and deliberately not a `WorkerConfig` entry with a default. A
+   * default would be a number somebody guessed, and a guessed edge is exactly
+   * how a cost gate turns into a rubber stamp. Wiring the worker must either
+   * supply a measured value or supply `undefined`, which makes R5 reject every
+   * trade and log why. "I don't have a validated edge yet" is a legitimate
+   * state; silently assuming one is not.
+   *
+   * Never populate this from the LLM. The whole point of R5 is that the model
+   * cannot be the source of the number that justifies the model's own trade.
+   */
+  readonly expectedEdgePct: number | undefined;
   readonly config?: Partial<WorkerConfig>;
 }
 
@@ -278,6 +292,7 @@ export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
         halted: await readHalted(),
         cycleId,
         decidedAt: config.now().toISOString(),
+        expectedEdgePct: deps.expectedEdgePct,
       });
     } catch (error: unknown) {
       return cancel("RISK", [
@@ -301,6 +316,11 @@ export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
       ticker: verdict.order.ticker,
       notionalUsd: verdict.order.notionalUsd,
       capUsdAtDecision: verdict.order.capUsdAtDecision,
+      // R5 evidence: what the trade must earn to be worth doing, recorded at
+      // approval so an ex-post review can compare it with the realised move.
+      roundTripCostUsd: verdict.cost.roundTripUsd,
+      roundTripCostPctOfNotional: verdict.cost.roundTripPctOfNotional,
+      expectedEdgePct: deps.expectedEdgePct ?? null,
     });
 
     // -- Gate 5: final kill-switch check -----------------------------------

@@ -10,7 +10,17 @@ const ACCOUNT: AccountSnapshot = {
   buyingPowerUsd: 10,
   equityUsd: 10,
   positions: [],
+  // R5 needs a trusted price to model transaction costs. $500 is roughly VOO's
+  // order of magnitude; the exact value only shifts the cost by basis points.
+  priceUsdByTicker: { VOO: 500, SPY: 550, QQQ: 480, SCHD: 28, DIA: 420 },
 };
+
+/**
+ * A measured edge comfortably above any plausible round-trip cost. R5 rejects
+ * by default when no edge is supplied, so every test that expects APPROVED
+ * must state one explicitly -- that is the point of the gate.
+ */
+const CLEARS_COSTS = 0.05;
 
 function inputs(
   overrides: Partial<CanonicalDecision> = {},
@@ -29,6 +39,7 @@ function inputs(
     halted,
     cycleId: "test-cycle",
     decidedAt: "2026-01-01T00:00:00.000Z",
+    expectedEdgePct: CLEARS_COSTS,
   };
 }
 

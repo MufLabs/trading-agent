@@ -133,6 +133,10 @@ const AlpacaPositionSchema = z
     symbol: z.string().trim().min(1).max(12),
     qty: DecimalStringSchema,
     marketValue: DecimalStringSchema,
+    // Alpaca reports the last traded price per position. Optional so an older
+    // payload does not fail the whole snapshot, but R5 will refuse to trade a
+    // ticker whose price cannot be established from any trusted source.
+    currentPrice: DecimalStringSchema.optional(),
   })
   .passthrough();
 
@@ -256,7 +260,19 @@ export class AlpacaPaperAdapter
       ticker: position.symbol.toUpperCase(),
       quantity: position.qty,
       marketValueUsd: position.marketValue,
+      ...(position.currentPrice !== undefined && position.currentPrice > 0
+        ? { priceUsd: position.currentPrice }
+        : {}),
     }));
+
+    // R5 needs a trusted price for the ticker it is about to buy, and a first
+    // entry has no position to read one from. Build the quote map from every
+    // position Alpaca reported; a ticker absent from it stays unpriceable and
+    // R5 rejects the order instead of guessing.
+    const priceUsdByTicker: Record<string, number> = {};
+    for (const position of positions) {
+      if (position.priceUsd !== undefined) priceUsdByTicker[position.ticker] = position.priceUsd;
+    }
 
     return {
       asOf: this.now().toISOString(),
@@ -264,6 +280,7 @@ export class AlpacaPaperAdapter
       buyingPowerUsd: account.buyingPower,
       equityUsd: account.equity,
       positions,
+      priceUsdByTicker,
     };
   }
 
@@ -391,6 +408,10 @@ export class AlpacaPaperAdapter
       halted: false,
       cycleId: order.cycleId,
       decidedAt: order.decidedAt,
+      // Re-verify the cost gate against the fresh snapshot rather than skip
+      // it. If the price has moved far enough that the modelled round-trip
+      // cost no longer clears the approved edge, this throws before the POST.
+      expectedEdgePct: order.expectedEdgePct,
     });
 
     if (verdict.status !== "APPROVED") {

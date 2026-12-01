@@ -17,6 +17,12 @@ export interface PositionSnapshot {
   readonly ticker: string;
   readonly quantity: number;
   readonly marketValueUsd: number;
+  /**
+   * Last trusted traded price. Optional because the $10 MVP's account
+   * snapshot may not carry one; R5 (cost gate) refuses to trade on any order
+   * whose price cannot be established, rather than assuming it.
+   */
+  readonly priceUsd?: number | undefined;
 }
 
 export interface AccountSnapshot {
@@ -25,6 +31,12 @@ export interface AccountSnapshot {
   readonly buyingPowerUsd: number;
   readonly equityUsd: number;
   readonly positions: readonly PositionSnapshot[];
+  /**
+   * Trusted reference prices per ticker. R5 needs a price to convert notional
+   * into a share count, and it must come from broker state -- never from the
+   * model, which could otherwise pick a price that makes its own costs vanish.
+   */
+  readonly priceUsdByTicker?: Readonly<Record<string, number>> | undefined;
 }
 
 /** Only this sanitised context is sent to the model. */
@@ -114,6 +126,15 @@ export interface BrokerOrder {
   readonly decidedAt: string;
   readonly cycleId: string;
   readonly capUsdAtDecision: number;
+  /**
+   * The measured edge R5 approved this order against. Carried on the order so
+   * the adapter's dry-run re-check can re-verify the cost gate against a fresh
+   * snapshot instead of dropping the gate (an absence of edge would otherwise
+   * reject every legitimate order at the last moment).
+   */
+  readonly expectedEdgePct?: number | undefined;
+  /** Round-trip cost R5 computed at approval, for the audit trail. */
+  readonly roundTripCostUsd?: number | undefined;
 }
 
 export interface OrderReceipt {

@@ -20,6 +20,16 @@ export class StaticAccountState implements AccountStateProvider {
     this.startingCapitalUsd = startingCapitalUsd;
   }
 
+  /**
+   * No positions and NO PRICES.
+   *
+   * This adapter backs the offline CLI rehearsal, which has no market data
+   * feed. It must not fabricate a price to make R5 pass: a made-up price is
+   * exactly the assumption the cost gate exists to refuse. R5 therefore
+   * rejects every order here, and the worker says so explicitly. Use the
+   * Next.js cron path (Alpaca snapshots carry real quotes) for anything that
+   * needs to clear the gate.
+   */
   public async getSnapshot(): Promise<AccountSnapshot> {
     return {
       asOf: new Date().toISOString(),

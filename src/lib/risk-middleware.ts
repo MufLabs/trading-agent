@@ -1,9 +1,13 @@
 import {
   ALLOWED_ETFS,
   MAX_ALLOCATION_PCT,
+  MIN_ECONOMICAL_NOTIONAL_USD,
+  MIN_EDGE_TO_COST_RATIO,
   MIN_ORDER_NOTIONAL_USD,
   isWhitelistedTicker,
 } from "./config";
+import { estimateCost, requiredEdgePct } from "./cost-model";
+import type { CostEstimate } from "./cost-model";
 import type { CanonicalDecision } from "./decision-schema";
 import {
   allocationCapCents,
@@ -36,12 +40,46 @@ export interface RiskInputs {
   readonly halted: boolean;
   readonly cycleId: string;
   readonly decidedAt: string;
+  /**
+   * Gross expected return over the holding period, as a FRACTION (0.01 = 1%).
+   *
+   * This is the ONE input R5 cannot derive by itself, and it is deliberately
+   * NOT taken from the LLM: a model that can state its own edge can always
+   * state an edge large enough to clear any cost. It must come from a measured
+   * source -- a validated backtest, or a calibration table built from realised
+   * outcomes. Omitted => R5 cannot verify the trade pays for itself and
+   * rejects. Fail-closed by construction.
+   */
+  readonly expectedEdgePct?: number | undefined;
 }
 
 export type RiskVerdict =
-  | { readonly status: "APPROVED"; readonly order: BrokerOrder }
+  | { readonly status: "APPROVED"; readonly order: BrokerOrder; readonly cost: CostEstimate }
   | { readonly status: "NO_OP"; readonly reason: string }
   | { readonly status: "REJECTED"; readonly reasons: readonly string[] };
+
+/**
+ * Trusted reference price for the decision's ticker.
+ *
+ * Priority: an explicit per-ticker quote, then the holding's own snapshot
+ * price. Returns undefined when neither exists -- R5 then rejects rather than
+ * fabricating a price that would produce a flattering cost estimate.
+ */
+function trustedPrice(account: AccountSnapshot, ticker: string): number | undefined {
+  const quoted = account.priceUsdByTicker?.[ticker];
+  if (quoted !== undefined && Number.isFinite(quoted) && quoted > 0) return quoted;
+
+  const held = account.positions.find((position) => position.ticker.toUpperCase() === ticker);
+  const fromPosition = held?.priceUsd;
+  if (fromPosition !== undefined && Number.isFinite(fromPosition) && fromPosition > 0) {
+    return fromPosition;
+  }
+  // Derive from market value / quantity when only those are present.
+  if (held !== undefined && held.quantity > 0 && held.marketValueUsd > 0) {
+    return held.marketValueUsd / held.quantity;
+  }
+  return undefined;
+}
 
 export function evaluateRisk(input: RiskInputs): RiskVerdict {
   const { decision, account, halted, cycleId, decidedAt } = input;
@@ -127,6 +165,54 @@ export function evaluateRisk(input: RiskInputs): RiskVerdict {
     }
   }
 
+  // -- R5: transaction-cost economics ---------------------------------------
+  // Every gate above asks "is this allowed?". R5 asks "can this trade pay for
+  // itself?" Alpaca charges $0.00 commission, which makes trading look free;
+  // it is not. Spread, slippage, SEC/FINRA sell fees and tick rounding all
+  // come out of the same tiny notional. On a $2.00 order even a few basis
+  // points is a real percentage of capital, and a strategy that trades
+  // without clearing that hurdle loses money slowly and invisibly.
+  const priceUsd = trustedPrice(account, decision.ticker);
+  const cost = estimateCost({
+    side: decision.action === "SELL" ? "SELL" : "BUY",
+    notionalUsd: centsToUsd(requestedCents),
+    priceUsd: priceUsd ?? Number.NaN,
+  });
+
+  if (requestedCents < usdToCents(MIN_ECONOMICAL_NOTIONAL_USD) && requestedCents > 0) {
+    reasons.push(
+      `R5 cost floor: ${formatUsd(centsToUsd(requestedCents))} is below the ` +
+        `${formatUsd(MIN_ECONOMICAL_NOTIONAL_USD)} minimum at which transaction costs ` +
+        "can be modelled meaningfully.",
+    );
+  }
+
+  if (priceUsd === undefined) {
+    reasons.push(
+      `R5: no trusted price for ${decision.ticker}; transaction cost cannot be ` +
+        "estimated, so the trade cannot be shown to pay for itself.",
+    );
+  } else if (Number.isFinite(cost.roundTripUsd)) {
+    const required = requiredEdgePct(cost, MIN_EDGE_TO_COST_RATIO);
+    const edge = input.expectedEdgePct;
+
+    if (edge === undefined || !Number.isFinite(edge)) {
+      reasons.push(
+        `R5: round-trip cost is ${formatUsd(cost.roundTripUsd)} ` +
+          `(${(cost.roundTripPctOfNotional * 100).toFixed(3)}% of notional) but no measured ` +
+          "expected edge was supplied; refusing to assume an edge that would justify it.",
+      );
+    } else if (edge < required) {
+      reasons.push(
+        `R5 edge: measured edge ${(edge * 100).toFixed(3)}% does not clear the ` +
+          `${(required * 100).toFixed(3)}% required (${formatUsd(cost.roundTripUsd)} round-trip ` +
+          `cost x ${MIN_EDGE_TO_COST_RATIO}).`,
+      );
+    }
+  } else {
+    reasons.push("R5: transaction cost could not be computed -> fail closed.");
+  }
+
   if (reasons.length > 0) {
     return { status: "REJECTED", reasons };
   }
@@ -152,6 +238,11 @@ export function evaluateRisk(input: RiskInputs): RiskVerdict {
       decidedAt,
       cycleId,
       capUsdAtDecision: centsToUsd(capCents),
+      ...(Number.isFinite(input.expectedEdgePct)
+        ? { expectedEdgePct: input.expectedEdgePct }
+        : {}),
+      ...(Number.isFinite(cost.roundTripUsd) ? { roundTripCostUsd: cost.roundTripUsd } : {}),
     },
+    cost,
   };
 }

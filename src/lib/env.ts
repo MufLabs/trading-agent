@@ -70,6 +70,16 @@ const EnvSchema = z.object({
   // the cron route skip cycles when the US market is closed.
   MARKET_HOURS_ONLY: z.enum(["true", "false"]).default("false"),
 
+  // --- R5: transaction-cost gate ---------------------------------------------
+  // Measured expected gross return per trade, as a FRACTION (0.01 = 1%).
+  //
+  // Unset is the honest default and means R5 rejects every order. It must only
+  // be set from a number the system measured -- a validated backtest or a
+  // calibration table of realised outcomes -- never from intuition, and never
+  // from the model's own claim about its edge. Bounded to a sane range so a
+  // typo (0.05 meaning "0.05 dollars") cannot silently open the gate.
+  AGENT_EXPECTED_EDGE_PCT: z.coerce.number().finite().min(0).max(1).optional(),
+
   // --- Control plane ---
   CRON_SECRET: z.string().min(1).optional(),
   AGENT_ADMIN_SECRET: z.string().min(1).optional(),
@@ -162,8 +172,20 @@ export function loadEnv(
   };
 }
 
-/** Lazy, explicit secret access: fails at the call site, never at import time. */
-export function requireEnv(value: string | undefined, name: string): string {
+/**
+ * The measured edge R5 will gate trades on, or `undefined` when none has been
+ * established.
+ *
+ * Returning `undefined` is not an error: it is the correct, fail-closed answer
+ * before a strategy has been validated. The worker turns it into a rejection
+ * with an explanation rather than a default. Callers must not substitute a
+ * guess here.
+ */
+export function measuredEdgePct(env: Env): number | undefined {
+  return env.AGENT_EXPECTED_EDGE_PCT;
+}
+
+/** Lazy, explicit secret access: fails at the call site, never at import time. */export function requireEnv(value: string | undefined, name: string): string {
   if (value === undefined || value.length === 0) {
     throw new Error(`Missing required server environment variable: ${name}`);
   }

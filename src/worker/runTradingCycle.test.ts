@@ -21,6 +21,8 @@ const SNAPSHOT: AccountSnapshot = {
   buyingPowerUsd: 10,
   equityUsd: 10,
   positions: [],
+  // R5 needs a trusted price; without one it rejects every order by design.
+  priceUsdByTicker: { VOO: 500, SPY: 550, QQQ: 480, SCHD: 28, DIA: 420 },
 };
 
 class CountingBroker implements BrokerGateway {
@@ -42,6 +44,15 @@ interface Harness {
   readonly events: AuditEvent[];
 }
 
+/** A comfortably-clearing edge, so tests about the OTHER gates exercise them. */
+const CLEARS_COSTS = 0.05;
+
+/**
+ * NOTE: the edge is NOT a defaulted parameter. A default parameter swallows an
+ * explicit `undefined`, which would silently turn the "no measured edge" case
+ * into a pass -- the exact fail-open this gate exists to prevent. Callers set
+ * it on the returned deps, where `undefined` means what it says.
+ */
 function harness(rawJson: string, halted = false): Harness {
   const broker = new CountingBroker();
   const events: AuditEvent[] = [];
@@ -66,6 +77,7 @@ function harness(rawJson: string, halted = false): Harness {
     control,
     broker,
     audit,
+    expectedEdgePct: CLEARS_COSTS,
     config: { now: () => new Date("2026-01-01T00:00:00.000Z") },
   };
   return { deps, broker, events };
@@ -88,6 +100,30 @@ describe("runTradingCycle (end-to-end guardrail proof)", () => {
     expect(broker.orders[0]?.ticker).toBe("VOO");
     expect(broker.orders[0]?.notionalUsd).toBe(1.5);
     expect(events.map((event) => event.kind)).toContain("ORDER_APPROVED");
+    // The approved order carries R5 evidence for the audit trail.
+    expect(broker.orders[0]?.roundTripCostUsd).toBeGreaterThan(0);
+    expect(broker.orders[0]?.expectedEdgePct).toBe(0.05);
+  });
+
+  it("R5: REJECTS with no measured edge rather than assuming one", async () => {
+    const { deps, broker, events } = harness(compliant);
+    const result = await runTradingCycle({ ...deps, expectedEdgePct: undefined });
+
+    expect(result.status).toBe("CANCELLED");
+    expect(broker.orders).toHaveLength(0);
+    const rejected = events.find((event) => event.kind === "RISK_REJECTED");
+    expect(JSON.stringify(rejected?.detail)).toMatch(/R5.*no measured expected edge/i);
+  });
+
+  it("R5: REJECTS a thin edge that does not clear round-trip costs", async () => {
+    // Far below the ~6 bp round-trip cost the default model implies.
+    const { deps, broker, events } = harness(compliant);
+    const result = await runTradingCycle({ ...deps, expectedEdgePct: 0.00001 });
+
+    expect(result.status).toBe("CANCELLED");
+    expect(broker.orders).toHaveLength(0);
+    const rejected = events.find((event) => event.kind === "RISK_REJECTED");
+    expect(JSON.stringify(rejected?.detail)).toMatch(/R5 edge/);
   });
 
   it("does NOT reach the broker when the 20% cap is exceeded", async () => {

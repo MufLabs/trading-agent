@@ -156,6 +156,32 @@ These rules are written into the program itself. They are **not** settings, they
 8. **Fresh balance is checked twice.** The balance used to ask the AI may be a few seconds old, so the safety check reads the balance again. The execution layer reads it a **third** time right before sending.
 9. **The on/off switch is checked three times per cycle** — at the start, before the safety check, and immediately before any order.
 10. **If anything is uncertain, nothing happens.** Database unreachable = frozen. Balance unreadable = cancelled. AI timeout = cancelled. Log database down = the cycle does not even start.
+11. **A trade must earn more than it costs.** "Commission $0.00" does not mean trading is free — there is always a small gap between the price you see and the price you get, and there are tiny government fees on sales. The program adds all of that up and refuses any trade that is not expected to earn at least **twice** that cost. See §5.1.
+
+### 5.1 "Free" trading is not free — the cost gate (R5)
+
+This is the rule that separates a real trading system from a demo.
+
+Alpaca advertises **$0.00 commission**. That is true and it is also misleading. Every trade quietly pays for four things:
+
+| What you pay | Roughly how much | Where it goes |
+| --- | --- | --- |
+| **Spread** — the gap between the buy price and the sell price | ~1 bp per side | The market maker |
+| **Slippage** — the price moving slightly while your order fills | ~2 bp per side | Whoever was faster |
+| **Selling fees** — SEC Section 31 and FINRA fees on sales | a few cents per $10,000 sold | The regulators |
+| **Tick rounding** — prices only move in $0.0001 steps | up to half a tick | The exchange |
+
+Add it up and a round trip (buy, then later sell) costs roughly **0.06% of the amount traded**. It sounds tiny. It is not:
+
+- On a **$2.00** order the round trip costs about **$0.0012**. You need the price to rise ~0.12% just to break even.
+- Do that 250 times a year and the costs alone have eaten **15%** of your capital, before any bad decision.
+- **The fees barely matter** — spread and slippage dominate. This was checked against Alpaca's actual published fee schedule, not guessed, and the first version of the model had the SEC and FINRA numbers wrong.
+
+So the program demands: **expected gain must be at least 2x the round-trip cost**, otherwise the trade is refused.
+
+**Where does "expected gain" come from?** Not from the AI. A model that gets to declare its own profit expectations will always declare them high enough to pass. Instead it comes from one setting you must fill in yourself, `AGENT_EXPECTED_EDGE_PCT` — the average gain per trade that **a backtest has actually measured**. Until you have run a backtest that shows a real edge, leave it blank.
+
+**With it blank, every trade is refused.** That is not a bug — it is the correct state before anyone has proven the strategy makes money. Most trading bots skip this step and look profitable right up until the costs arrive.
 
 ---
 
@@ -417,6 +443,10 @@ This is the emergency stop. It does **two** things: freezes the robot **and** cl
 | `R1 whitelist: "GME" is not one of VOO, QQQ, SCHD, DIA, SPY` | The AI suggested something not allowed. Refused. |
 | `R3 dust order: $0.50 is below the $1.00 minimum notional` | The order was too small. Refused. |
 | `R4: no open position in VOO; uncovered sells / shorting are disabled` | It tried to sell something it does not own. Refused. |
+| `R5: no trusted price for VOO; transaction cost cannot be estimated...` | The program could not see a live price, so it cannot work out what the trade would cost. Refused rather than guessed. |
+| `R5: round-trip cost is $0.0012 (0.060% of notional) but no measured expected edge was supplied...` | No backtest has proven the strategy makes money yet (`AGENT_EXPECTED_EDGE_PCT` is blank). Refused. This is the normal state at first. |
+| `R5 edge: measured edge 0.050% does not clear the 0.120% required...` | You did fill in an expected gain, but it is smaller than twice the trading cost. The trade would lose money on average. Refused. |
+| `R5 cost floor: $0.50 is below the $1.00 minimum...` | The order is too small for the costs to be meaningful. Refused. |
 | `Zod validation failed; execution cycle cancelled` | The AI's answer was not in the required form. |
 | `LLM output is not valid JSON (conversational text is not accepted)` | The AI replied with a sentence instead of the form. |
 | `Kill switch is active; agent cron cycle aborted before reasoning` | The robot is frozen. |

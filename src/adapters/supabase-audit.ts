@@ -90,6 +90,10 @@ function toTradePatch(event: AuditEvent): Patch | null {
         status: "APPROVED",
         notional_usd: readNumber(d, "notionalUsd"),
         cap_usd_at_decision: readNumber(d, "capUsdAtDecision"),
+        // R5 evidence, so a rejection-free approval can still be audited later.
+        round_trip_cost_usd: readNumber(d, "roundTripCostUsd"),
+        round_trip_cost_pct: readNumber(d, "roundTripCostPctOfNotional"),
+        expected_edge_pct: readNumber(d, "expectedEdgePct"),
       };
 
     case "ORDER_SUBMITTED":

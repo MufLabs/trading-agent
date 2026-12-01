@@ -14,7 +14,7 @@ import {
 } from "../adapters/supabase-control";
 import type { AgentStatus, CycleResponse, KillResponse, ResumeResponse } from "../lib/api-contract";
 import type { LiquidationResult } from "../lib/ports";
-import { loadEnv } from "../lib/env";
+import { loadEnv, measuredEdgePct } from "../lib/env";
 import { safeErrorMessage } from "../lib/errors";
 import { HttpError } from "../lib/http";
 import { createAdminSupabaseClient } from "../lib/supabase/admin";
@@ -134,6 +134,10 @@ export async function runProductionCycle(): Promise<CycleResponse> {
     control: new SupabaseControlPlane(admin),
     broker: alpaca,
     audit,
+    // R5 input. Undefined until a strategy has been measured, which makes R5
+    // reject with an explanation instead of assuming an edge. This is the
+    // production path, so it must never carry a hardcoded guess.
+    expectedEdgePct: measuredEdgePct(env),
     // Step 3: a multi-agent Python run needs a longer deadline than a single
     // OpenAI tool call. All other gates, schemas and adapters are unchanged.
     config: { llmTimeoutMs: reasoningTimeoutMs(env) },

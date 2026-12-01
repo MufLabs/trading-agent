@@ -73,6 +73,11 @@ export const TradeRowSchema = z.object({
   amount_usd: NumericColumn.nullable(),
   notional_usd: NumericColumn.nullable(),
   cap_usd_at_decision: NumericColumn.nullable(),
+  // R5 evidence (migration 003). Nullable: rows written before the cost gate
+  // existed carry no values.
+  round_trip_cost_usd: NumericColumn.nullable(),
+  round_trip_cost_pct: NumericColumn.nullable(),
+  expected_edge_pct: NumericColumn.nullable(),
   rationale: z.string().catch(""),
   status: z.enum(TRADE_STATUSES).catch("STARTED"),
   stage: z.string().nullable().catch(null),

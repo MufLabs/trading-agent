@@ -97,8 +97,19 @@ function compliantOrder(overrides: Partial<BrokerOrder> = {}): BrokerOrder {
     decidedAt: "2026-01-01T00:00:00.000Z",
     cycleId: "cycle-test-0001",
     capUsdAtDecision: 2,
+    // R5 re-checks the cost gate against a fresh snapshot; the order must
+    // carry the edge it was approved against, exactly as the worker does.
+    expectedEdgePct: 0.05,
     ...overrides,
   };
+}
+
+/**
+ * A held position carrying a trusted price. R5 needs one to model costs, and
+ * the snapshot has no other price source in these tests.
+ */
+function pricedPosition(symbol = "VOO", marketValue = "1.50"): unknown {
+  return [{ symbol, qty: "0.00300", marketValue, currentPrice: "500.00" }];
 }
 
 function makeAdapter(
@@ -147,8 +158,20 @@ describe("AlpacaPaperAdapter.getSnapshot (trusted state boundary)", () => {
 });
 
 describe("AlpacaPaperAdapter.submitOrder", () => {
-  it("DRY RUN logs a fractional notional payload and never POSTs", async () => {
+  /**
+   * R5 needs a trusted price for the ticker being ordered. The default fake
+   * port returns no positions, so every case here seeds one priced VOO
+   * holding -- which is also the realistic shape: this adapter only ever
+   * sees an order on an account it just read.
+   */
+  function portWithPricedVoo(): FakeAlpacaPort {
     const port = new FakeAlpacaPort();
+    port.positionResponses = [pricedPosition()];
+    return port;
+  }
+
+  it("DRY RUN logs a fractional notional payload and never POSTs", async () => {
+    const port = portWithPricedVoo();
     const receipt = await makeAdapter(port, true).submitOrder(compliantOrder());
 
     expect(receipt.status).toBe("SIMULATED");
@@ -159,7 +182,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("submits a notional (fractional) market order with a stable client_order_id", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     const receipt = await makeAdapter(port, false).submitOrder(compliantOrder());
 
     expect(receipt.status).toBe("ACCEPTED");
@@ -179,7 +202,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("REFUSES an over-cap order at the execution boundary on FRESH state", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     // Buying power dropped from $10 to $5 between the worker's risk verdict and
     // this call: the fresh 20% cap is now $1.00, so the $1.50 order must die.
     port.accountResponse = { ...ACCOUNT_10_USD, buyingPower: "5.00", equity: "5.00" };
@@ -191,7 +214,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("REFUSES a non-whitelisted ticker even if a caller bypasses the type system", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     const forged = compliantOrder({
       ticker: "GME" as BrokerOrder["ticker"],
     });
@@ -202,7 +225,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("reconciles an ambiguous POST timeout read-only, without resubmitting", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     port.postThrows = new Error("socket hang up");
     port.lookupResponse = { id: "alp-order-recovered" };
 
@@ -215,7 +238,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("fails loudly (never resubmits) when reconciliation finds nothing", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     port.postThrows = new Error("timeout");
     port.lookupThrows = true;
 
@@ -226,7 +249,7 @@ describe("AlpacaPaperAdapter.submitOrder", () => {
   });
 
   it("returns an UNCONFIRMED receipt rather than a false failure on an unparseable 2xx", async () => {
-    const port = new FakeAlpacaPort();
+    const port = portWithPricedVoo();
     port.orderResponse = { unexpected: "shape" };
     port.lookupThrows = true;
 

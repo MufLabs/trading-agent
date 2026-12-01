@@ -50,7 +50,8 @@ Confirmed product variables:
                           -> canonicalizeDecision -> evaluateRisk()
     Input : untrusted decision + FRESH trusted AccountSnapshot + halted flag
     Output: APPROVED (BrokerOrder) | NO_OP | REJECTED
-    Hard  : R0 fail-closed, R1 whitelist, R2 20% cap, R3 $1 floor, R4 covered SELL
+    Hard  : R0 fail-closed, R1 whitelist, R2 20% cap, R3 $1 floor, R4 covered SELL,
+            R5 must pay for its own transaction costs
                           |
                           |  BrokerOrder (ticker typed WhitelistedTicker)
                           v
@@ -159,6 +160,10 @@ Risk rules in `evaluateRisk()`:
 | R2 | `requestedCents > capCents` where `capCents = floor(buyingPowerCents * 0.2)` | `REJECTED` |
 | R3 | Notional < $1.00 | `REJECTED` |
 | R4 | SELL with no held position, or SELL notional > held market value | `REJECTED` |
+| R5 | No trusted price for the ticker, so cost cannot be modelled | `REJECTED` |
+| R5 | Notional below `MIN_ECONOMICAL_NOTIONAL_USD` ($1.00) | `REJECTED` |
+| R5 | Cost computed but `expectedEdgePct` unset or non-finite | `REJECTED` |
+| R5 | `expectedEdgePct < roundTripPctOfNotional x MIN_EDGE_TO_COST_RATIO` | `REJECTED` |
 | — | `HOLD` with valid R0 | `NO_OP` (no order) |
 
 All violations are collected into a reason list so the audit feed shows every breach, not just the first.
@@ -166,6 +171,37 @@ All violations are collected into a reason list so the audit feed shows every br
 **Integer-cent money:** `notionalToCents()` floors untrusted LLM dollars; `usdToCents()` rounds trusted account values; `allocationCapCents()` computes the cap with integer cents. This prevents float bypass such as `$2.0000000000000004` and prevents the model from rounding up past the cap. The execution adapter rejects any notional that is not cent-granular.
 
 **Compile-time whitelist:** `BrokerOrder.ticker` is typed `WhitelistedTicker` (a union of the five literals). TypeScript makes it an error to construct an order without passing through `isWhitelistedTicker()`. The whitelist is therefore enforced statically and at runtime; `assertBrokerOrderShape()` also catches callers that used `as` to bypass the type system.
+
+### 2.1 R5 — transaction-cost economics
+
+R0–R4 ask *"is this trade allowed?"*. R5 asks a different question: **"can this trade pay for itself?"**
+
+Alpaca charges **$0.00 commission**, which makes trading look free. It is not free. Spread, slippage, regulatory sell fees and tick rounding are all deducted from the same notional, and at retail size those costs are the largest thing in the trade. A strategy that ignores them does not fail loudly — it loses money slowly and invisibly, which is worse.
+
+The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`, deliberately **separate from the risk middleware** because the backtest must use the identical implementation. If the backtest assumed different costs than production, it would be measuring a strategy nobody can run. One implementation, two callers, no drift.
+
+| Cost component | Basis | Source |
+| --- | --- | --- |
+| `commission` | `$0.00` per order | Alpaca Brokerage Fee Schedule |
+| `spread` | `HALF_SPREAD_BPS` (1 bp) of notional, per side | Market structure assumption |
+| `slippage` | `SLIPPAGE_BPS` (2 bp) of notional, per side | Market structure assumption |
+| `secSection31` | `SEC_SECTION_31_RATE` (0.0000206) x trade value, **sells only** | Alpaca fee schedule |
+| `finraTaf` | `FINRA_TAF_PER_SHARE` ($0) x shares, **sells only** | Alpaca: $0/share for equities |
+| `cat` | `CAT_FEE_PER_EQUIVALENT_SHARE` ($0.000003) x shares, **buys and sells** | Alpaca fee schedule |
+| `tickRounding` | Half a price tick, on at most one share | `PRICE_TICK_USD` = $0.0001 |
+
+**It reports what is modelled, not what is convenient.** Two honest findings from building it:
+
+1. **The regulatory fees are negligible at retail size.** SEC Section 31 on a $2 sale is about $0.00004. The round trip is dominated by spread + slippage — roughly **6 bp per round trip, flat across notional**, because they are proportional. So the honest numbers are ~0.06% round-trip cost and ~0.12% required edge.
+2. **The fee constants were originally wrong.** The first draft used SEC `0.0000278`, TAF `$0.000166/share` capped at `$8.30`, and omitted CAT entirely. All three were corrected against Alpaca's actual Brokerage Fee Schedule (not the generic FINRA/SEC headline rates). The `CAT` fee is charged on **both** sides, which is why it appears in both the entry and exit legs.
+
+**All arithmetic is integer micro-dollars (1e-6 USD)** internally, rounded once at the boundary. Accumulating many sub-cent costs as floats would silently lose them; at these magnitudes "lost to rounding" is the entire cost.
+
+**Fail-closed:** a non-finite or non-positive notional/price returns `POSITIVE_INFINITY` for every cost field, so R5 rejects rather than treating an unmodellable order as free.
+
+**Where the expected edge comes from — and where it must not.** `expectedEdgePct` is a **required** field on `WorkerDeps` (`number | undefined`), sourced from `AGENT_EXPECTED_EDGE_PCT`, and it is deliberately *not* read from the LLM. A model that can state its own edge can always state an edge large enough to clear any cost; asking it would make R5 decorative. The requirement is expressed as a required (not defaulted) field so that wiring a caller forces you to confront the question — a default would be "a number somebody guessed". When it is unset, **every order is rejected** with an explanation, which is the correct state before a strategy has been validated.
+
+**Verified by mutation:** the guard was tested by reintroducing the bug (dropping `expectedEdgePct` from the adapter's `assertFreshRiskBudget()` re-check) and confirming the test fails. During that work a real fail-open was found in the test harness itself: a default parameter `expectedEdgePct = 0.05` silently absorbed an explicit `undefined`, so the "no measured edge" test **passed when it should have failed**. Node's behaviour was verified (`f(undefined) → 5`), the harness restructured, and the test now genuinely exercises the rejection path.
 
 ---
 
@@ -277,7 +313,7 @@ Every export below is listed with signature, parameters, return value, use, and 
 
 - `RiskInputs`: `{ decision: CanonicalDecision; account: AccountSnapshot; halted: boolean; cycleId: string; decidedAt: string }`
 - `RiskVerdict`: discriminated union `APPROVED { order: BrokerOrder }` | `NO_OP { reason }` | `REJECTED { reasons: readonly string[] }`
-- `evaluateRisk(input: RiskInputs): RiskVerdict` — **pure, synchronous, deterministic, no I/O, no exceptions for business rules**. Implements R0–R4 described in §2; on approval constructs `BrokerOrder` with `side`, `ticker`, `notionalUsd`, `rationale`, `decidedAt`, `cycleId`, `capUsdAtDecision`.
+- `evaluateRisk(input: RiskInputs): RiskVerdict` — **pure, synchronous, deterministic, no I/O, no exceptions for business rules**. Implements R0–R5 described in §2; on approval constructs `BrokerOrder` with `side`, `ticker`, `notionalUsd`, `rationale`, `decidedAt`, `cycleId`, `capUsdAtDecision`, plus `expectedEdgePct` and `roundTripCostUsd` when they are finite. `RiskInputs` also carries an optional `expectedEdgePct` (the measured edge, passed in by the worker) and a `cost: CostEstimate` is returned alongside an `APPROVED` verdict.
 
 ### 4.7 `ports.ts` — all interfaces
 

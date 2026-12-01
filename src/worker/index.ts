@@ -2,7 +2,7 @@ import "dotenv/config";
 import { SimulatedAlpacaPaperBroker } from "../adapters/alpaca-simulated";
 import { ConsoleAuditSink, EnvControlPlane, StaticAccountState } from "../adapters/local-state";
 import { MAX_ALLOCATION_PCT } from "../lib/config";
-import { loadEnv, tauricTimeoutFloorWarning } from "../lib/env";
+import { loadEnv, measuredEdgePct, tauricTimeoutFloorWarning } from "../lib/env";
 import { safeErrorMessage } from "../lib/errors";
 import { createReasoningClient, reasoningTimeoutMs } from "./createReasoningClient";
 import { runTradingCycle } from "./runTradingCycle";
@@ -33,6 +33,7 @@ async function main(): Promise<void> {
     control: new EnvControlPlane(env.AGENT_HALTED === "true"),
     broker: new SimulatedAlpacaPaperBroker(),
     audit: new ConsoleAuditSink(),
+    expectedEdgePct: measuredEdgePct(env),
     config: { llmTimeoutMs: reasoningTimeoutMs(env) },
   };
 
@@ -40,6 +41,16 @@ async function main(): Promise<void> {
   console.log(
     `[worker] provider=${env.LLM_MODE} buyingPower=$${env.STARTING_CAPITAL_USD.toFixed(2)} ` +
       `hardCap=$${capUsd.toFixed(2)} halted=${env.AGENT_HALTED} (PAPER / SIMULATED)`,
+  );
+  if (deps.expectedEdgePct === undefined) {
+    console.log(
+      "[worker] R5: no measured edge (AGENT_EXPECTED_EDGE_PCT unset) -> every order will be " +
+        "rejected on cost grounds. This is the correct state before a strategy is validated.",
+    );
+  }
+  console.log(
+    "[worker] R5: this offline rehearsal has no market data feed, so no trusted price exists and " +
+      "orders will also be rejected as unpriceable. That is intended, not a fault.",
   );
   console.log(
     "[worker] offline rehearsal: LLM_MODE=mock npm run worker -- --decision '<raw json>'",
