@@ -3,6 +3,11 @@
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
+// The props type comes from the shared contract, not a local copy. A second
+// declaration here is exactly how `moving_averages` drifted from
+// `movingAverages` without the compiler noticing.
+import type { ChartPayload as CandleChartProps, MaPoint } from "./chart-contract";
+
 import {
   DEFAULT_RANGE,
   RANGE_MONTHS,
@@ -15,37 +20,8 @@ import {
   tickIndices,
   xFor,
   yFor,
-  type Candle,
   type RangeKey,
-  type TradeMarker,
 } from "./chart-geometry";
-
-export interface ChartSlices {
-  readonly train: { readonly start: string; readonly end: string };
-  readonly validation: { readonly start: string; readonly end: string };
-  readonly holdout: { readonly start: string; readonly end: string };
-}
-
-export interface ChartTrades {
-  readonly train: readonly TradeMarker[];
-  readonly validation: readonly TradeMarker[];
-  readonly holdout: readonly TradeMarker[];
-}
-
-export interface MaPoint {
-  readonly date: string;
-  readonly value: number;
-}
-
-export interface CandleChartProps {
-  readonly ticker: string;
-  readonly candles: readonly Candle[];
-  readonly slices: ChartSlices;
-  readonly trades: ChartTrades;
-  readonly movingAverages: { readonly fast: readonly MaPoint[]; readonly slow: readonly MaPoint[] };
-  readonly params: { readonly fast_window: number; readonly slow_window: number };
-  readonly gatePassed: boolean;
-}
 
 const W = 900;
 const H = 380;

@@ -3,11 +3,15 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 
-import { CandleChart, type CandleChartProps } from "./CandleChart";
+import { CandleChart } from "./CandleChart";
+import type { ChartPayload as CandleChartProps, ChartWirePayload } from "./chart-contract";
+import { toChartPayload } from "./chart-contract";
 
 interface ApiEnvelope {
   readonly ok: boolean;
-  readonly data?: CandleChartProps & { readonly requestedTicker?: string };
+  // The wire format is snake_case. An unchecked cast straight to
+  // CandleChartProps is what hid the bug this module now fixes.
+  readonly data?: ChartWirePayload & { readonly requestedTicker?: string };
   readonly error?: { readonly message: string };
 }
 
@@ -43,7 +47,7 @@ export function BacktestChart(): ReactNode {
         });
         return;
       }
-      setState({ kind: "ready", payload: body.data });
+      setState({ kind: "ready", payload: toChartPayload(body.data) });
     } catch {
       setState({ kind: "error", message: "Error de red al cargar el gráfico." });
     }

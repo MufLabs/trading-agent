@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { NextResponse } from "next/server";
 
+import type { ChartWirePayload } from "../../../../components/chart/chart-contract";
 import { ALLOWED_ETFS, isWhitelistedTicker } from "../../../../lib/config";
 import { HttpError, jsonOk, route } from "../../../../lib/http";
 
@@ -28,56 +29,7 @@ export const dynamic = "force-dynamic";
 
 const RESULT_PATH = path.join(process.cwd(), "services", "backtest", "backtest_result.json");
 
-export interface Candle {
-  readonly date: string;
-  readonly open: number;
-  readonly high: number;
-  readonly low: number;
-  readonly close: number;
-}
-
-export interface TradeMarker {
-  readonly date: string;
-  readonly side: "BUY" | "SELL";
-  readonly price_usd: number;
-  readonly shares: number;
-  readonly cost_usd: number;
-}
-
-export interface SliceBounds {
-  readonly start: string;
-  readonly end: string;
-}
-
-export interface MaPoint {
-  readonly date: string;
-  readonly value: number;
-}
-
-export interface ChartPayload {
-  readonly ticker: string;
-  readonly period: { readonly start: string; readonly end: string };
-  readonly params: { readonly fast_window: number; readonly slow_window: number };
-  readonly slices: {
-    readonly train: SliceBounds;
-    readonly validation: SliceBounds;
-    readonly holdout: SliceBounds;
-  };
-  readonly trades: {
-    readonly train: readonly TradeMarker[];
-    readonly validation: readonly TradeMarker[];
-    readonly holdout: readonly TradeMarker[];
-  };
-  readonly moving_averages: { readonly fast: readonly MaPoint[]; readonly slow: readonly MaPoint[] };
-  readonly candles: readonly Candle[];
-  readonly gate: { readonly passed: boolean };
-}
-
-interface RawPayload extends ChartPayload {
-  readonly ticker: string;
-}
-
-async function loadPayload(): Promise<ChartPayload> {
+async function loadPayload(): Promise<ChartWirePayload> {
   let text: string;
   try {
     text = await readFile(RESULT_PATH, "utf8");
@@ -90,9 +42,9 @@ async function loadPayload(): Promise<ChartPayload> {
     );
   }
 
-  let parsed: RawPayload;
+  let parsed: ChartWirePayload;
   try {
-    parsed = JSON.parse(text) as RawPayload;
+    parsed = JSON.parse(text) as ChartWirePayload;
   } catch {
     throw new HttpError(
       500,
@@ -109,6 +61,25 @@ async function loadPayload(): Promise<ChartPayload> {
       409,
       "STALE_BACKTEST_RESULT",
       "The backtest result predates candle export. Re-run `run_backtest.py` to regenerate it.",
+    );
+  }
+
+  // Same rule for the trend lines and the gate. The client normalises missing
+  // values defensively, but a legacy result should be reported as legacy, not
+  // quietly rendered as "no trend" and "gate failed".
+  const ma = parsed.moving_averages;
+  if (!Array.isArray(ma?.fast) || !Array.isArray(ma?.slow)) {
+    throw new HttpError(
+      409,
+      "STALE_BACKTEST_RESULT",
+      "The backtest result predates moving-average export. Re-run `run_backtest.py` to regenerate it.",
+    );
+  }
+  if (typeof parsed.gate?.verdict !== "string") {
+    throw new HttpError(
+      409,
+      "STALE_BACKTEST_RESULT",
+      "The backtest result has no gate verdict. Re-run `run_backtest.py` to regenerate it.",
     );
   }
 

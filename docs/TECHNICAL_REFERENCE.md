@@ -660,6 +660,7 @@ Envelope: success `{ ok: true, data }`, failure `{ ok: false, error: { code, mes
 **Design consequences, stated plainly:**
 
 - The chart is only as fresh as the last `run_backtest.py` invocation. This is the correct trade for a research console: stale-but-consistent beats live-but-inconsistent.
+- The route sends the harness's snake_case payload verbatim; `toChartPayload()` in `chart-contract.ts` is the single normalisation point. See §11.4.0.
 - Relabelling is impossible by construction. The route echoes `requestedTicker` and `availableInFile` separately rather than overwriting `ticker`, because a request for QQQ against a VOO result must not return VOO prices wearing a QQQ label.
 - No network call per page load; ~300 KB read from disk.
 
@@ -737,14 +738,31 @@ Badge colours: green = success/filled/approved/liquidated, red = rejected/failed
 
 ### 11.4 Chart components
 
-Four files under `src/components/chart/` — three source modules and their test. The split is deliberate: **geometry is a pure module with no React in it**, so the arithmetic that decides where a candle lands can be tested without a DOM, a browser, or a snapshot file.
+Six files under `src/components/chart/`. The split is deliberate: **geometry is a pure module with no React in it**, so the arithmetic that decides where a candle lands can be tested without a DOM, a browser, or a snapshot file. **The wire contract is a separate module too**, because a route and a component that each declare their own idea of the payload will eventually disagree.
 
 | File | Kind | Responsibility |
 | --- | --- | --- |
+| `chart-contract.ts` | Pure module, no imports | The single payload definition. `ChartWirePayload` (snake_case, as written by Python), `ChartPayload` (camelCase, as consumed by React), and `toChartPayload()` — the one conversion between them |
+| `chart-contract.test.ts` | Vitest | 5 regression tests for the 2026-12-01 dashboard crash (see below) |
 | `chart-geometry.ts` | Pure module, no imports | Every coordinate and every selection decision: price scale, x/y projection, body width, range slicing, holdout band, axis ticks, hit-testing |
 | `chart-geometry.test.ts` | Vitest, node env | 28 property tests over the above |
 | `CandleChart.tsx` | Client Component (no fetch) | Renders the SVG from props. Owns hover state and the selected range |
 | `BacktestChart.tsx` | Client Component (fetch) | Loads `/api/market/candles`, manages loading/ready/error, owns the ticker buttons |
+
+#### 11.4.0 Why the contract is a shared module (incident 2026-12-01)
+
+The first chart release crashed the dashboard at runtime:
+
+```
+TypeError: Cannot read properties of undefined (reading 'fast')
+  at CandleChart (CandleChart.tsx:274)
+```
+
+`backtest_result.json` writes `moving_averages`; the component read `movingAverages`. The route declared one interface, the component declared another, and `BacktestChart` bridged them with an unchecked `as CandleChartProps`. TypeScript believed the cast. The browser did not. `gate.passed` had the same problem: the harness writes `gate.verdict`, so a *passing* strategy would have been labelled failed.
+
+The fix is structural, not a rename: **one** contract module, imported by the route (`ChartWirePayload`) and the components (`ChartPayload`), with `toChartPayload()` as the only conversion. `gatePassed` is derived from `verdict === "PASSED"`, never read from a field that does not exist. The route additionally rejects a legacy payload with `STALE_BACKTEST_RESULT` rather than silently drawing empty trend lines.
+
+`chart-contract.test.ts` replays the real wire field names, so a future rename on either side cannot slip through again.
 
 #### 11.4.1 `chart-geometry.ts` — pure functions
 
