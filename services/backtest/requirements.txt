@@ -1,0 +1,14 @@
+# Backtest dependencies.
+#
+# Deliberately minimal and permissively licensed. `vectorbt` was evaluated and
+# rejected on licensing grounds -- see LICENSING.md. For a single-instrument,
+# long-only, next-bar backtest, pandas is sufficient.
+#
+# Install into the local venv, not the system interpreter:
+#   python -m venv services/backtest/.venv
+#   services/backtest/.venv/Scripts/python.exe -m pip install -r services/backtest/requirements.txt
+
+yfinance==1.8.0     # Apache-2.0  -- historical daily OHLC from Yahoo Finance
+pandas==3.1.2       # BSD-3-Clause
+numpy==2.5.5        # BSD-3-Clause
+pytest==9.2.0       # MIT

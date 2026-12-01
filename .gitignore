@@ -16,6 +16,18 @@ __pycache__/
 services/tauric/.data/
 services/tauric/.pytest_cache/
 
+# Backtest harness: venv, pytest cache, and the cached market data.
+#
+# The market data cache is gitignored on purpose. Committing it would let a
+# reader re-run the backtest against a frozen dataset and believe the result is
+# reproducible, when what actually matters is that the pipeline produces the
+# same verdict from whatever Yahoo returns. The date-stamped cache filename also
+# means it goes stale silently.
+services/backtest/.venv/
+services/backtest/data/
+services/backtest/.pytest_cache/
+services/backtest/.parity_cache/
+
 # Next.js build output and TypeScript incremental cache
 .next/
 out/
