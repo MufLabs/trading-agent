@@ -263,12 +263,13 @@ Set `LLM_MODE=tauric` in `.env.local` and keep `TAURIC_SERVICE_TOKEN` identical 
 | `supabase/migrations/` | Schema, RLS, realtime, R5 evidence |
 | `services/tauric/` | Python reasoning bridge (optional) |
 | `services/backtest/` | Honest backtest harness |
-| `docs/` | Technical reference and user manual |
+| `docs/` | Technical reference, user manual, and the Spanish getting-started guide |
 
 ---
 
 ## Documentation
 
+- [`docs/EMPIEZA_AQUI.md`](docs/EMPIEZA_AQUI.md) — guía en español para quien no programa ni opera en bolsa.
 - [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) — plain-language operator guide.
 - [`docs/TECHNICAL_REFERENCE.md`](docs/TECHNICAL_REFERENCE.md) — every function, endpoint, table, and env var.
 - [`services/backtest/RESULTS.md`](services/backtest/RESULTS.md) — the honest backtest findings.
