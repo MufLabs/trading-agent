@@ -56,4 +56,62 @@ describe("demo data", () => {
     expect(demo.trades[0]?.decided_at).toBe("2026-12-01T11:53:00.000Z");
     expect(demo.control.last_cycle_at).toBe("2026-12-01T11:53:00.000Z");
   });
+
+  /**
+   * The demo is the first thing a visitor sees, and its whole argument is that
+   * the numbers are honest. A panel whose parts disagree with each other
+   * undermines that argument more than any missing feature, so the arithmetic
+   * is asserted rather than eyeballed.
+   */
+  describe("internal consistency", () => {
+    const cents = (value: number): number => Math.round(value * 100);
+
+    it("equity equals cash plus positions", () => {
+      const positions = demo.snapshot.positions.reduce(
+        (sum, position) => sum + cents(position.marketValueUsd),
+        0,
+      );
+      expect(cents(demo.snapshot.buying_power_usd) + positions).toBe(
+        cents(demo.snapshot.equity_usd),
+      );
+    });
+
+    it("every row's cap is 20% of the buying power it was decided against", () => {
+      const expected = Math.floor(cents(demo.snapshot.buying_power_usd) * 0.2);
+      for (const trade of demo.trades) {
+        if (trade.cap_usd_at_decision === null) continue;
+        expect(cents(trade.cap_usd_at_decision), trade.cycle_id).toBe(expected);
+      }
+    });
+
+    it("never approves a buy above the cap, or a sell above the position", () => {
+      const held = new Map(
+        demo.snapshot.positions.map((position) => [position.ticker, cents(position.marketValueUsd)]),
+      );
+
+      for (const trade of demo.trades) {
+        const notional = cents(trade.notional_usd ?? 0);
+        if (notional === 0) continue;
+
+        if (trade.action === "BUY" && trade.status !== "REJECTED") {
+          expect(notional, trade.cycle_id).toBeLessThanOrEqual(
+            cents(trade.cap_usd_at_decision ?? 0),
+          );
+        }
+        if (trade.action === "SELL") {
+          // R4: a sell must be covered by a position the account actually holds.
+          expect(notional, trade.cycle_id).toBeLessThanOrEqual(held.get(trade.ticker ?? "") ?? 0);
+        }
+      }
+    });
+
+    it("quotes rejection figures that match the account", () => {
+      const gme = demo.trades.find((trade) => trade.ticker === "GME");
+      const reasons = gme?.rejection_reasons.join(" ") ?? "";
+      // The text must cite the same buying power and cap the panel displays,
+      // otherwise the console argues against the card next to it.
+      expect(reasons).toContain(`20% of $${demo.snapshot.buying_power_usd.toFixed(2)}`);
+      expect(reasons).toContain(`hard cap $${(gme?.cap_usd_at_decision ?? 0).toFixed(2)}`);
+    });
+  });
 });
