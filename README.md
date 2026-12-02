@@ -21,6 +21,30 @@ The result is a system that currently **refuses to trade** — because no strate
 
 ---
 
+## The evidence
+
+Same strategy, one locked holdout per ETF, six years of daily data, shared
+transaction-cost model. Net returns:
+
+| ETF | Holdout | Buy & hold | Difference | Quality gate |
+| --- | --- | --- | --- | --- |
+| VOO | +3.11% | +11.57% | −8.46 pp | FAILED |
+| SPY | +3.07% | +11.62% | −8.55 pp | FAILED |
+| QQQ | −0.95% | +10.45% | −11.40 pp | FAILED |
+| DIA | −1.85% | +11.38% | −13.23 pp | FAILED |
+| SCHD | +17.19% | +35.51% | −18.32 pp | FAILED |
+
+**Five out of five underperform simply holding the ETF.** The quality gate fails
+on every one, `declared_edge_per_trade` stays `null`, and R5 keeps rejecting every
+order. The dashboard charts all five series from their own backtest run — not
+from relabelled prices.
+
+If you are looking for an AI trading bot that makes money, this is not one. If
+you are looking for the control system that prevents an AI trading bot from
+pretending it has an edge, keep reading.
+
+---
+
 ## What it does
 
 - ✅ Runs an autonomous decision cycle every 15 minutes (or on demand).
