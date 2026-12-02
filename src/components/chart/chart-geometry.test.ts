@@ -107,7 +107,7 @@ describe("sliceByRange", () => {
     return { date: `${year}-${month}-01`, value: i };
   });
 
-  it("returns everything for the Todo range", () => {
+  it("returns everything for the All range", () => {
     expect(sliceByRange(series, null)).toHaveLength(24);
   });
 
@@ -231,7 +231,7 @@ function dayRun(n: number, start: string): Candle[] {
 
 describe("axisTicks", () => {
   it("never prints the same label twice", () => {
-    // Regression: the 1A view (84 bars) placed ticks on 3 Aug and 21 Aug and
+    // Regression: a short view (84 bars) placed ticks on 3 Aug and 21 Aug and
     // labelled both "Aug 26", so the axis appeared to contain one month twice.
     const ticks = axisTicks(dayRun(84, "2026-08-03"));
     const labels = ticks.map((t) => t.label);

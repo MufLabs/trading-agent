@@ -25,17 +25,17 @@ export interface TradeMarker {
   readonly price_usd: number;
 }
 
-export type RangeKey = "3M" | "6M" | "1A" | "3A" | "Todo";
+export type RangeKey = "3M" | "6M" | "1Y" | "3Y" | "All";
 
 export const RANGE_MONTHS: Readonly<Record<RangeKey, number | null>> = {
   "3M": 3,
   "6M": 6,
-  "1A": 12,
-  "3A": 36,
-  Todo: null,
+  "1Y": 12,
+  "3Y": 36,
+  All: null,
 };
 
-export const DEFAULT_RANGE: RangeKey = "1A";
+export const DEFAULT_RANGE: RangeKey = "1Y";
 
 /** yyyy-mm-dd -> months since epoch, so ranges can be compared without Date. */
 function toMonthIndex(date: string): number {
@@ -47,8 +47,8 @@ function toMonthIndex(date: string): number {
 /**
  * Last N months of candles, inclusive of the final bar.
  *
- * Returns the whole series when `months` is null (the "Todo" range). Note this
- * slices by CALENDAR month, not by bar count: "1A" means the last twelve months
+ * Returns the whole series when `months` is null (the "All" range). Note this
+ * slices by CALENDAR month, not by bar count: "1Y" means the last twelve months
  * of trading, which is ~252 bars but varies with holidays.
  */
 export function sliceByRange<T extends { readonly date: string }>(

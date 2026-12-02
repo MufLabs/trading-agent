@@ -31,7 +31,7 @@ const PAD_B = 30;
 const PLOT_W = W - PAD_L - PAD_R;
 const PLOT_H = H - PAD_T - PAD_B;
 
-const RANGES: readonly RangeKey[] = ["3M", "6M", "1A", "3A", "Todo"];
+const RANGES: readonly RangeKey[] = ["3M", "6M", "1Y", "3Y", "All"];
 
 const GREEN = "#2ecc71";
 const RED = "#e2504f";

@@ -6,6 +6,10 @@ A paper-trading agent with a deterministic risk kernel, a strict trust boundary,
 
 **Status:** research / demo · **Paper trading only** · **No validated edge** · **Not investment advice**
 
+![The demo console: account, risk policy, measured prices and the decision log](docs/dashboard.png)
+
+*The console in zero-credential demo mode. Every decision on screen is a dry run; the chart shows one of five independently measured backtests.*
+
 ---
 
 ## Why this exists
