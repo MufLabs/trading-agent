@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  axisTicks,
   bodyWidth,
   holdoutShade,
   indexAtX,
@@ -216,5 +217,48 @@ describe("indexAtX", () => {
 
   it("accounts for the left gutter", () => {
     expect(indexAtX(60, 0, 10, 100, 10)).toBe(5);
+  });
+});
+
+/** `n` consecutive calendar days starting at `start`, shaped like a candle. */
+function dayRun(n: number, start: string): Candle[] {
+  const startMs = Date.parse(`${start}T00:00:00Z`);
+  return Array.from({ length: n }, (_, i) => {
+    const date = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10);
+    return { date, open: 100, high: 101, low: 99, close: 100 };
+  });
+}
+
+describe("axisTicks", () => {
+  it("never prints the same label twice", () => {
+    // Regression: the 1A view (84 bars) placed ticks on 3 Aug and 21 Aug and
+    // labelled both "ago 26", so the axis appeared to contain one month twice.
+    const ticks = axisTicks(dayRun(84, "2026-08-03"));
+    const labels = ticks.map((t) => t.label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it("uses the day on a short span, where the day is what varies", () => {
+    const ticks = axisTicks(dayRun(84, "2026-08-03"));
+    expect(ticks[0]?.label).toBe("3 ago");
+  });
+
+  it("uses the month on a multi-year span, where the day is noise", () => {
+    const ticks = axisTicks(dayRun(1505, "2020-12-02"));
+    expect(ticks[0]?.label).toMatch(/^[a-z]{3} \d{2}$/);
+    expect(new Set(ticks.map((t) => t.label)).size).toBe(ticks.length);
+  });
+
+  it("stays unique when the last tick snaps to the final bar", () => {
+    // tickIndices replaces the tail tick rather than appending, so the final
+    // label is the newest bar. The month-collision fallback in axisTicks is a
+    // guard for future formats, not something daily data can reach.
+    const ticks = axisTicks(dayRun(800, "2020-01-01"));
+    expect(new Set(ticks.map((t) => t.label)).size).toBe(ticks.length);
+    expect(ticks[ticks.length - 1]?.index).toBe(799);
+  });
+
+  it("returns nothing for an empty series", () => {
+    expect(axisTicks([])).toEqual([]);
   });
 });

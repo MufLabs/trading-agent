@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
-import { formatTime, formatUsd, statusTone, truncate } from "../../lib/format";
+import { formatDateTime, formatStamp, formatUsd, statusTone, truncate } from "../../lib/format";
 import type { TradeRow } from "../../lib/supabase/schema";
 
 export interface RationaleFeedProps {
@@ -15,7 +15,9 @@ function TradeLine({ trade }: { readonly trade: TradeRow }): ReactNode {
   return (
     <li className="border-b border-terminal-border/60 py-3 last:border-0">
       <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-        <span className="text-terminal-muted/70">[{formatTime(trade.created_at)}]</span>
+        <span className="text-terminal-muted/70" title={formatDateTime(trade.created_at)}>
+          [{formatStamp(trade.created_at)}]
+        </span>
         <Badge tone={statusTone(trade.status)}>{trade.status}</Badge>
         {trade.action !== null && (
           <span className="font-semibold text-terminal-text">{trade.action}</span>

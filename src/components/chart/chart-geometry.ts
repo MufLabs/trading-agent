@@ -9,6 +9,8 @@
  * functions directly is the only way to be sure the picture is honest.
  */
 
+import { SHORT_MONTHS } from "../../lib/format";
+
 export interface Candle {
   readonly date: string;
   readonly open: number;
@@ -142,8 +144,6 @@ export function formatPrice(value: number): string {
 }
 
 /** yyyy-mm-dd -> "8 jul" style short label. */
-const SHORT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
 export function shortDate(date: string): string {
   const month = Number(date.slice(5, 7));
   const day = Number(date.slice(8, 10));
@@ -176,6 +176,48 @@ export function tickIndices(count: number, target = 6): readonly number[] {
     else ticks.push(last);
   }
   return ticks;
+}
+
+export interface AxisTick {
+  readonly index: number;
+  readonly label: string;
+}
+
+/** Whole days between two yyyy-mm-dd strings, parsed as UTC so no DST drift. */
+function daysBetween(from: string, to: string): number {
+  const ms = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
+  return Number.isFinite(ms) ? Math.round(ms / 86_400_000) : 0;
+}
+
+/**
+ * Labels for the x-axis ticks.
+ *
+ * Two problems this solves. `monthLabel` on its own repeats: a view whose ticks
+ * land on 3 Aug and 21 Aug renders "ago 26" twice, so the axis appears to hold
+ * the same date twice. And "ago 26" is useless on a three-month view, where the
+ * day is the part that actually varies. Short spans therefore label the day,
+ * long spans label the month, and a label that would still collide falls back
+ * to the day.
+ */
+export function axisTicks(
+  candles: readonly { readonly date: string }[],
+  target = 6,
+): readonly AxisTick[] {
+  const indices = tickIndices(candles.length, target);
+  if (indices.length === 0) return [];
+
+  const first = candles[0]?.date;
+  const last = candles[candles.length - 1]?.date;
+  const wide = first !== undefined && last !== undefined && daysBetween(first, last) > 365;
+
+  const seen = new Set<string>();
+  return indices.map((index) => {
+    const date = candles[index]?.date ?? "";
+    let label = wide ? monthLabel(date) : shortDate(date);
+    if (seen.has(label)) label = shortDate(date);
+    seen.add(label);
+    return { index, label };
+  });
 }
 
 export interface HoldoutShade {

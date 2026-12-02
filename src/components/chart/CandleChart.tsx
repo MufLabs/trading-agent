@@ -11,13 +11,12 @@ import type { ChartPayload as CandleChartProps, MaPoint } from "./chart-contract
 import {
   DEFAULT_RANGE,
   RANGE_MONTHS,
+  axisTicks,
   bodyWidth,
   formatPrice,
   holdoutShade,
-  monthLabel,
   priceScale,
   sliceByRange,
-  tickIndices,
   xFor,
   yFor,
   type RangeKey,
@@ -119,7 +118,7 @@ export function CandleChart({
     return segments.join(" ");
   };
 
-  const ticks = tickIndices(count, 6);
+  const ticks = axisTicks(visible);
   const priceTicks = useMemo(() => {
     const out: number[] = [];
     for (let i = 0; i <= 4; i += 1) out.push(scale.min + (scale.span * i) / 4);
@@ -217,13 +216,13 @@ export function CandleChart({
           );
         })}
 
-        {ticks.map((i) => {
-          const c = visible[i];
+        {ticks.map(({ index, label }) => {
+          const c = visible[index];
           if (c === undefined) return null;
-          const x = xFor(i, count, PAD_L, PLOT_W);
+          const x = xFor(index, count, PAD_L, PLOT_W);
           return (
             <text key={c.date} x={x} y={H - 10} fill={AXIS_TEXT} fontSize={10} textAnchor="middle">
-              {monthLabel(c.date)}
+              {label}
             </text>
           );
         })}
