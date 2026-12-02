@@ -99,6 +99,7 @@ export function Dashboard({ initial }: DashboardProps): ReactNode {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="info">paper</Badge>
+          {initial.demoMode && <Badge tone="info">demo data</Badge>}
           <Badge tone={initial.dryRun ? "warning" : "danger"}>
             {initial.dryRun ? "dry run" : "live paper"}
           </Badge>
@@ -132,21 +133,39 @@ export function Dashboard({ initial }: DashboardProps): ReactNode {
         <div className="space-y-4">
           <Card
             title="Control plane"
-            subtitle="Authenticated operator actions. Halt is persisted before any liquidation."
+            subtitle={
+              initial.demoMode
+                ? "Read-only demo: operator actions are disabled."
+                : "Authenticated operator actions. Halt is persisted before any liquidation."
+            }
           >
-            <div className="space-y-4">
-              <AdminSecretInput value={adminSecret} onChange={setAdminSecret} />
-              <div className="border-t border-terminal-border pt-4">
-                <KillSwitch
-                  halted={halted}
-                  adminSecret={adminSecret}
-                  onChanged={refresh}
-                />
+            {initial.demoMode ? (
+              <div className="space-y-3 font-mono text-[11px] leading-relaxed text-terminal-muted">
+                <p className="rounded border border-terminal-accent/30 bg-terminal-accent/5 px-3 py-2 text-terminal-text">
+                  DEMO DATA — no Supabase, Alpaca or LLM is connected. The kill
+                  switch and cycle trigger are disabled on purpose.
+                </p>
+                <p>
+                  To run real paper cycles, set{" "}
+                  <span className="text-terminal-text">DEMO_MODE=false</span> and
+                  follow the Quick start in the README.
+                </p>
               </div>
-              <div className="border-t border-terminal-border pt-4">
-                <CycleTrigger adminSecret={adminSecret} onChanged={refresh} />
+            ) : (
+              <div className="space-y-4">
+                <AdminSecretInput value={adminSecret} onChange={setAdminSecret} />
+                <div className="border-t border-terminal-border pt-4">
+                  <KillSwitch
+                    halted={halted}
+                    adminSecret={adminSecret}
+                    onChanged={refresh}
+                  />
+                </div>
+                <div className="border-t border-terminal-border pt-4">
+                  <CycleTrigger adminSecret={adminSecret} onChanged={refresh} />
+                </div>
               </div>
-            </div>
+            )}
           </Card>
 
           <Card title="Hardcoded risk policy" subtitle="Compiled into code, not env or DB.">
@@ -172,7 +191,9 @@ export function Dashboard({ initial }: DashboardProps): ReactNode {
       </div>
 
       <footer className="border-t border-terminal-border pt-3 font-mono text-[10px] text-terminal-muted/60">
-        Paper trading only. No real money. All decisions are logged in Supabase with their rationale.
+        {initial.demoMode
+          ? "Demo data only. No broker, no database, no LLM, no real money."
+          : "Paper trading only. No real money. All decisions are logged in Supabase with their rationale."}
       </footer>
     </main>
   );

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ALLOWED_ETFS, MAX_ALLOCATION_PCT } from "../config";
+import { createDemoData } from "../demo-data";
 import { safeErrorMessage } from "../errors";
 import { createServerSupabaseClient } from "./server";
 import {
@@ -24,6 +25,11 @@ import type {
 export interface DashboardData {
   readonly configured: boolean;
   readonly error: string | null;
+  /**
+   * True when `DEMO_MODE=true`: the rows are static, `dry_run` only, and the
+   * control plane is read-only. No Supabase project or broker account is used.
+   */
+  readonly demoMode: boolean;
   readonly control: AgentControlRow | null;
   readonly trades: readonly TradeRow[];
   readonly snapshot: PortfolioSnapshotRow | null;
@@ -46,6 +52,7 @@ function deploymentFlags() {
 const EMPTY: DashboardData = {
   configured: false,
   error: null,
+  demoMode: false,
   control: null,
   trades: [],
   snapshot: null,
@@ -57,6 +64,23 @@ const EMPTY: DashboardData = {
 export const FEED_LIMIT = 50;
 
 export async function loadDashboardData(): Promise<DashboardData> {
+  // Zero-credential demo: render a complete, read-only console from static
+  // rows. It never touches Supabase, Alpaca or an LLM. Every row is dry_run.
+  if (process.env.DEMO_MODE === "true") {
+    const demo = createDemoData();
+    return {
+      ...EMPTY,
+      ...deploymentFlags(),
+      configured: true,
+      error: null,
+      demoMode: true,
+      provider: "demo",
+      control: demo.control,
+      trades: demo.trades,
+      snapshot: demo.snapshot,
+    };
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (url === undefined || url === "" || anonKey === undefined || anonKey === "") {
