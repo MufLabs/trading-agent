@@ -122,19 +122,17 @@ You do **not** need Supabase, Alpaca or an LLM key to see the console:
 
 ```bash
 npm install
-DEMO_MODE=true npm run dev
+npm run demo
 ```
+
+`npm run demo` sets `DEMO_MODE=true` through Node instead of the shell, so the
+same command works in PowerShell, cmd.exe, Git Bash, macOS and Linux. The first
+start can take up to a minute while Next.js compiles.
 
 Open <http://localhost:3000>. The dashboard renders eight sample decision cycles
 (BUY, HOLD, whitelist rejection, cost-gate rejection, kill-switch cancellation,
 invalid LLM output) from static, dry-run-only rows. The control plane is
 disabled, because there is no account to control.
-
-On PowerShell:
-
-```powershell
-$env:DEMO_MODE="true"; npm run dev
-```
 
 ### Full paper-trading setup
 

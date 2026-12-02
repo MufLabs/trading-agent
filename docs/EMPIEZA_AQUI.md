@@ -35,13 +35,16 @@ Esta es la parte segura. No toca dinero, ni cuentas, ni claves.
 
 ### Paso 1 — Abre una terminal
 
-En Windows:
+En Windows sirve **cualquiera** de estas tres: PowerShell, Símbolo del sistema
+(CMD) o Git Bash. El comando que usaremos más abajo funciona en las tres.
+
+La más fácil:
 
 1. Pulsa la tecla **Windows**.
-2. Escribe `Git Bash`.
-3. Abre **Git Bash**.
+2. Escribe `PowerShell`.
+3. Pulsa **Enter**.
 
-Verás una ventana negra con texto. No pasa nada: es normal.
+Verás una ventana con texto. No pasa nada: es normal.
 
 ### Paso 2 — Entra a la carpeta del proyecto
 
@@ -65,11 +68,12 @@ cd "C:/Users/tu-usuario/Descargas/trading-agent"
 Para comprobar que estás en el lugar correcto, escribe:
 
 ```bash
-ls package.json
+dir package.json
 ```
 
-Si responde `package.json`, vas bien. Si dice `No such file or directory`, estás
-en otra carpeta: repite el truco de arrastrar.
+Si responde `package.json`, vas bien. Si dice `No such file or directory` (o
+`no se puede encontrar la ruta`), estás en otra carpeta: repite el truco de
+arrastrar.
 
 > **¿No tienes la carpeta en tu computadora?** Descárgala primero:
 >
@@ -84,28 +88,34 @@ en otra carpeta: repite el truco de arrastrar.
 Copia y pega:
 
 ```bash
-DEMO_MODE=true npm run dev
+npm run demo
 ```
 
-Espera unos segundos. Debe aparecer algo como:
+Espera. **La primera vez puede tardar hasta un minuto** y la pantalla se queda
+quieta en `Starting...`. No está colgado: está compilando. Cuando termine verás:
 
 ```
 ▲ Next.js 15.5.29
 - Local: http://localhost:3000
-✓ Ready
+✓ Ready in 52.9s
 ```
 
+> **Importante:** no cierres esta ventana mientras uses la página. Si la cierras,
+> la página deja de funcionar.
+
+> **Si el comando anterior no existe** (`Missing script: demo`), tu copia del
+> proyecto es antigua. Ejecuta `git pull` y vuelve a intentarlo.
+
 > **Si aparece `SAFE_DELETE_BULK_CONFIRM_REQUIRED` y el programa se cierra:**
-> no es un fallo del proyecto. Es una protección del terminal de WorkBuddy que
-> bloquea el borrado de archivos temporales. Usa esta alternativa, que hace lo
-> mismo:
+> es una protección del terminal de WorkBuddy que bloquea el borrado de archivos
+> temporales, no un fallo del proyecto. Usa esta alternativa:
 >
 > ```bash
-> DEMO_MODE=true npm run build
-> DEMO_MODE=true npm run start
+> npm run demo:build
+> npm run demo:start
 > ```
 >
-> Tarda un poco más la primera vez, pero funciona igual.
+> Tarda más la primera vez, pero funciona igual.
 
 ### Paso 4 — Abre la página
 
@@ -135,8 +145,8 @@ Ctrl + C
 
 Eso detiene el programa. Puedes cerrar la ventana.
 
-> **Si algo falla:** lo más común es que el puerto 3000 esté ocupado. Prueba:
-> `DEMO_MODE=true PORT=3001 npm run dev` y abre `http://localhost:3001`.
+> **Si el puerto 3000 está ocupado** (`EADDRINUSE`), usa otro:
+> `npm run demo -- --port 3001` y abre `http://localhost:3001`.
 
 ---
 
@@ -188,7 +198,7 @@ No es necesario para ver el proyecto.
 
 ### Paso 3 — Crea tu archivo de claves
 
-En Git Bash, **dentro de la carpeta del proyecto** (si la cerraste, repite el
+En tu terminal, **dentro de la carpeta del proyecto** (si la cerraste, repite el
 Paso 2 de la sección 2):
 
 ```bash
@@ -260,9 +270,12 @@ dinero, así que no la hago”. No es un error que debas “arreglar”.
 | `SECRET_NOT_CONFIGURED` | Falta la contraseña de administrador | Rellena `AGENT_ADMIN_SECRET` y `CRON_SECRET` |
 | `CANCELLED / RISK` | La regla R5 rechazó la operación | Es normal sin un edge medido |
 | `CANCELLED / HALTED` | El kill switch está activo | Pulsa “Resume agent” |
-| `EADDRINUSE` | El puerto 3000 está ocupado | Usa `PORT=3001 npm run dev` |
+| `EADDRINUSE` | El puerto 3000 está ocupado | `npm run demo -- --port 3001` |
 | `npm: command not found` | Node.js no está instalado | Instala Node.js 20+ |
-| `SAFE_DELETE_BULK_CONFIRM_REQUIRED` | Protección del terminal de WorkBuddy | Usa `npm run build` + `npm run start` |
+| `DEMO_MODE=true is not recognized` | Usaste el comando antiguo en PowerShell o CMD | Usa `npm run demo` |
+| `Missing script: demo` | Tu copia del proyecto es antigua | `git pull` y reintenta |
+| `SAFE_DELETE_BULK_CONFIRM_REQUIRED` | Protección del terminal de WorkBuddy | `npm run demo:build` y luego `npm run demo:start` |
+| Se queda en `Starting...` | Está compilando | Espera hasta 1 minuto, no lo cierres |
 | `No such file or directory` al hacer `cd` | La ruta está mal escrita | Repite el truco de arrastrar la carpeta |
 | La página está en blanco | El servidor no arrancó | Mira la terminal; suele faltar un paso |
 
@@ -296,6 +309,6 @@ dinero, así que no la hago”. No es un error que debas “arreglar”.
 
 ---
 
-**Resumen en una frase:** empieza con `DEMO_MODE=true npm run dev`, mira la
-pantalla, y no toques claves ni dinero real hasta entender qué significa cada
-botón. El sistema está diseñado para no hacer nada peligroso por su cuenta.
+**Resumen en una frase:** empieza con `npm run demo`, espera a ver `✓ Ready`,
+mira la pantalla, y no toques claves ni dinero real hasta entender qué significa
+cada botón. El sistema está diseñado para no hacer nada peligroso por su cuenta.
