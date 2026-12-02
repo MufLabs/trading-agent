@@ -647,7 +647,7 @@ All routes use `runtime = "nodejs"`, `dynamic = "force-dynamic"`; mutating route
 | `POST` | `/api/agent/kill` | `x-admin-secret` or Bearer `<AGENT_ADMIN_SECRET>` | `{ "reason": "..." }` (1–200 chars) | `200 KillResponse` | Auth runs before body parsing; two-step confirm in the UI |
 | `POST` | `/api/agent/resume` | same | `{}` | `200 ResumeResponse` | No automatic un-halt; warns on a dirty prior liquidation |
 | `POST` | `/api/agent/cycle` | same | `{}` | `200 CycleResponse` | Manual one-cycle trigger for local development |
-| `GET` | `/api/market/candles` | none (read-only, no secrets) | query `?ticker=VOO` | `200 { ok:true, data: ChartPayload }` | Chart data read from `services/backtest/backtest_result.json`. Ticker validated against `ALLOWED_ETFS`; anything else returns `400 TICKER_NOT_ALLOWED`. See §9.1 |
+| `GET` | `/api/market/candles` | none (read-only, no secrets) | query `?ticker=VOO` | `200 { ok:true, data: ChartPayload }` | Chart data read from `services/backtest/results/<TICKER>.json`, falling back to `services/backtest/backtest_result.json` for the ticker it describes. A ticker with no run returns `404 NO_BACKTEST_RUN` rather than another ticker's series. Ticker validated against `ALLOWED_ETFS`; anything else returns `400 TICKER_NOT_ALLOWED`. See §9.1 |
 
 Standard error codes: `400 INVALID_BODY`, `401 UNAUTHORIZED`, `413 BODY_TOO_LARGE`, `500 INTERNAL_ERROR`, `503 SECRET_NOT_CONFIGURED`, `503 CONTROL_STATE_UNAVAILABLE`.
 

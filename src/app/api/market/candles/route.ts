@@ -27,18 +27,40 @@ export const dynamic = "force-dynamic";
  * consistent chart beats a live-but-inconsistent one.
  */
 
-const RESULT_PATH = path.join(process.cwd(), "services", "backtest", "backtest_result.json");
+const RESULTS_DIR = path.join(process.cwd(), "services", "backtest", "results");
+const LEGACY_RESULT_PATH = path.join(process.cwd(), "services", "backtest", "backtest_result.json");
 
-async function loadPayload(): Promise<ChartWirePayload> {
-  let text: string;
+/** Reads a result file, or null when it simply is not there. */
+async function readResult(file: string): Promise<string | null> {
   try {
-    text = await readFile(RESULT_PATH, "utf8");
+    return await readFile(file, "utf8");
   } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves the run for `ticker`.
+ *
+ * Each ETF gets its own file under `services/backtest/results/`. The legacy
+ * single-ticker `backtest_result.json` is still honoured for the ticker it
+ * actually describes, so existing deployments keep working without a migration.
+ * A ticker with no run returns null rather than borrowing another series --
+ * relabelling VOO's candles as QQQ is the one thing this endpoint must never do.
+ */
+async function loadPayload(ticker: string): Promise<ChartWirePayload> {
+  const perTicker = await readResult(path.join(RESULTS_DIR, `${ticker}.json`));
+  const legacy =
+    perTicker === null && ticker === "VOO" ? await readResult(LEGACY_RESULT_PATH) : null;
+  const text = perTicker ?? legacy;
+
+  if (text === null) {
     throw new HttpError(
       404,
-      "NO_BACKTEST_RESULT",
-      "No backtest result found. Run `python services/backtest/run_backtest.py` first; " +
-        "the chart is drawn from that run, not from live prices.",
+      "NO_BACKTEST_RUN",
+      `No hay corrida de backtest para ${ticker}. Genera una con ` +
+        `\`python services/backtest/run_backtest.py --ticker ${ticker}\`; el gráfico ` +
+        "se dibuja desde esa corrida, no desde precios en vivo.",
     );
   }
 
@@ -49,7 +71,7 @@ async function loadPayload(): Promise<ChartWirePayload> {
     throw new HttpError(
       500,
       "CORRUPT_BACKTEST_RESULT",
-      "backtest_result.json is not valid JSON. Re-run the harness to regenerate it.",
+      `The backtest result for ${ticker} is not valid JSON. Re-run the harness.`,
     );
   }
 
@@ -107,13 +129,13 @@ export const GET = (request: Request): Promise<NextResponse> =>
       );
     }
 
-    const payload = await loadPayload();
+    const payload = await loadPayload(requested);
 
     return jsonOk({
       ...payload,
-      // The requested ticker is echoed as `requestedTicker` rather than
-      // overwriting `ticker`: the file describes VOO, and relabelling it as QQQ
-      // because the user clicked a button would be a lie the UI then draws.
+      // `requestedTicker` is echoed so the client can prove the series it drew
+      // is the one it asked for. If these ever diverge, the UI says so instead
+      // of drawing another instrument's prices under this label.
       requestedTicker: requested,
       availableInFile: payload.ticker,
     });

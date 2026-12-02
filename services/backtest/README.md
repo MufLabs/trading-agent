@@ -61,8 +61,18 @@ services/backtest/.venv/Scripts/python.exe services/backtest/run_backtest.py --t
 services/backtest/.venv/Scripts/python.exe -m pytest services/backtest/tests/ -q
 ```
 
-Output goes to stdout in a readable form and to `backtest_result.json` for
-machine consumption.
+Output goes to stdout in a readable form and to JSON for machine consumption:
+`backtest_result.json` by default, or `--out services/backtest/results/<TICKER>.json`
+to keep one run per ETF. The dashboard reads `results/<TICKER>.json`, so charting
+a ticker that has never been run returns "no run" instead of another ETF's prices.
+
+```bash
+# one run per ETF, which is what the chart's ticker buttons read
+for t in VOO SPY QQQ DIA SCHD; do
+  services/backtest/.venv/Scripts/python.exe services/backtest/run_backtest.py \
+    --ticker $t --years 6 --out services/backtest/results/$t.json
+done
+```
 
 ## Interpreting the output
 

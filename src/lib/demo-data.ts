@@ -275,10 +275,10 @@ export function createDemoData(now: Date = new Date()): DemoData {
     currency: "USD",
     positions: [
       // Quantities are derived from the closes the chart actually plots
-      // (VOO 672.84, QQQ 650.99 on 2026-11-30), so qty x price equals the value
+      // (VOO 672.84, QQQ 658.15 on 2026-11-30), so qty x price equals the value
       // shown and a reader cannot catch the panel contradicting the chart.
       { ticker: "VOO", quantity: 0.003151, marketValueUsd: 2.12 },
-      { ticker: "QQQ", quantity: 0.002304, marketValueUsd: 1.5 },
+      { ticker: "QQQ", quantity: 0.002279, marketValueUsd: 1.5 },
     ],
     source: "simulated",
     cycle_id: "demo-snapshot-001",
