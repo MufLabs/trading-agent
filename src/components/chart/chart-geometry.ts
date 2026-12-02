@@ -143,7 +143,7 @@ export function formatPrice(value: number): string {
   return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/** yyyy-mm-dd -> "8 jul" style short label. */
+/** yyyy-mm-dd -> "8 Jul" style short label. */
 export function shortDate(date: string): string {
   const month = Number(date.slice(5, 7));
   const day = Number(date.slice(8, 10));

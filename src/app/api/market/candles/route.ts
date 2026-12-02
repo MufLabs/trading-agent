@@ -58,9 +58,9 @@ async function loadPayload(ticker: string): Promise<ChartWirePayload> {
     throw new HttpError(
       404,
       "NO_BACKTEST_RUN",
-      `No hay corrida de backtest para ${ticker}. Genera una con ` +
-        `\`python services/backtest/run_backtest.py --ticker ${ticker}\`; el gráfico ` +
-        "se dibuja desde esa corrida, no desde precios en vivo.",
+      `No backtest run exists for ${ticker}. Generate one with ` +
+        `\`python services/backtest/run_backtest.py --ticker ${ticker}\`; the chart ` +
+        "is drawn from that run, not from live prices.",
     );
   }
 

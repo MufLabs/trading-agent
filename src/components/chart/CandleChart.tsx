@@ -137,7 +137,7 @@ export function CandleChart({
         <div className="flex items-baseline gap-3">
           <span className="text-sm font-semibold text-terminal-text">{ticker}</span>
           <span className="text-xs text-terminal-muted">
-            {count} velas diarias · {firstDate} → {lastDate}
+            {count} daily candles · {firstDate} → {lastDate}
           </span>
         </div>
 
@@ -166,7 +166,7 @@ export function CandleChart({
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
         role="img"
-        aria-label={`Gráfico de velas diarias de ${ticker} con las decisiones del agente: ${buys} compras y ${sells} ventas en el periodo visible`}
+        aria-label={`Daily candlestick chart of ${ticker} with the agent's decisions: ${buys} buys and ${sells} sells in the visible period`}
         onMouseLeave={() => setHover(null)}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -199,7 +199,7 @@ export function CandleChart({
               strokeDasharray="3 3"
             />
             <text x={holdout.startX + 6} y={PAD_T + 12} fill="#8b9199" fontSize={10}>
-              holdout · nunca usado para decidir
+              holdout · never used to decide
             </text>
           </>
         )}
@@ -293,11 +293,11 @@ export function CandleChart({
       <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-terminal-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: GREEN }} />
-          cerró arriba
+          closed up
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: RED }} />
-          cerró abajo
+          closed down
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4" style={{ background: BLUE }} />
@@ -308,26 +308,26 @@ export function CandleChart({
           SMA {params.slow_window}
         </span>
         <span className="flex items-center gap-1.5">
-          <span style={{ color: GREEN }}>▲</span> compró
+          <span style={{ color: GREEN }}>▲</span> bought
         </span>
         <span className="flex items-center gap-1.5">
-          <span style={{ color: RED }}>▼</span> vendió
+          <span style={{ color: RED }}>▼</span> sold
         </span>
       </div>
 
       <div className="mt-3 min-h-[52px] rounded-md border border-terminal-border bg-terminal-bg px-3 py-2 text-[11px]">
         {hovered === undefined ? (
           <span className="text-terminal-muted">
-            Pasá el mouse sobre el gráfico para ver los valores de cada día.
+            Hover the chart to see each day's values.
           </span>
         ) : (
           <div className="space-y-1">
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-terminal-muted">
               <span className="text-terminal-text">{hovered.date}</span>
-              <span>apertura {formatPrice(hovered.open)}</span>
-              <span>máx {formatPrice(hovered.high)}</span>
-              <span>mín {formatPrice(hovered.low)}</span>
-              <span>cierre {formatPrice(hovered.close)}</span>
+              <span>open {formatPrice(hovered.open)}</span>
+              <span>high {formatPrice(hovered.high)}</span>
+              <span>low {formatPrice(hovered.low)}</span>
+              <span>close {formatPrice(hovered.close)}</span>
             </div>
             {hoverTrades.length > 0 && (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -336,27 +336,27 @@ export function CandleChart({
                     key={`${t.side}-${String(i)}`}
                     style={{ color: t.side === "BUY" ? GREEN : RED }}
                   >
-                    {t.side === "BUY" ? "compró" : "vendió"} a {formatPrice(t.price_usd)}
+                    {t.side === "BUY" ? "bought" : "sold"} at {formatPrice(t.price_usd)}
                   </span>
                 ))}
               </div>
             )}
             {hoverTrades.length === 0 && (
-              <span className="text-terminal-muted">sin operación · evaluado y descartado</span>
+              <span className="text-terminal-muted">no trade · evaluated and rejected</span>
             )}
           </div>
         )}
       </div>
 
       <p className="mt-3 text-[11px] leading-relaxed text-terminal-muted">
-        Velas diarias reales del histórico del backtest. Las marcas son las operaciones de esa misma
-        corrida, así que coinciden por construcción con los precios dibujados.{" "}
+        Real daily candles from the backtest history. The markers are the trades
+        from that same run, so they match the plotted prices by construction.{" "}
         {gatePassed ? (
-          <>Esta estrategia pasó la puerta de calidad.</>
+          <>This strategy passed the quality gate.</>
         ) : (
           <>
-            Esta estrategia <strong className="text-terminal-text">no</strong> pasó la puerta de
-            calidad: el gráfico muestra lo que hizo, no una estrategia validada.
+            This strategy <strong className="text-terminal-text">did not</strong> pass the
+            quality gate: the chart shows what it did, not a validated strategy.
           </>
         )}
       </p>

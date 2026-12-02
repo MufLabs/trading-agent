@@ -232,7 +232,7 @@ function dayRun(n: number, start: string): Candle[] {
 describe("axisTicks", () => {
   it("never prints the same label twice", () => {
     // Regression: the 1A view (84 bars) placed ticks on 3 Aug and 21 Aug and
-    // labelled both "ago 26", so the axis appeared to contain one month twice.
+    // labelled both "Aug 26", so the axis appeared to contain one month twice.
     const ticks = axisTicks(dayRun(84, "2026-08-03"));
     const labels = ticks.map((t) => t.label);
     expect(new Set(labels).size).toBe(labels.length);
@@ -240,12 +240,12 @@ describe("axisTicks", () => {
 
   it("uses the day on a short span, where the day is what varies", () => {
     const ticks = axisTicks(dayRun(84, "2026-08-03"));
-    expect(ticks[0]?.label).toBe("3 ago");
+    expect(ticks[0]?.label).toBe("3 Aug");
   });
 
   it("uses the month on a multi-year span, where the day is noise", () => {
     const ticks = axisTicks(dayRun(1505, "2020-12-02"));
-    expect(ticks[0]?.label).toMatch(/^[a-z]{3} \d{2}$/);
+    expect(ticks[0]?.label).toMatch(/^[A-Z][a-z]{2} \d{2}$/);
     expect(new Set(ticks.map((t) => t.label)).size).toBe(ticks.length);
   });
 

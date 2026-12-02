@@ -19,14 +19,14 @@ export function formatTime(iso: string | null | undefined): string {
   return date.toISOString().slice(11, 19);
 }
 
-/** Spanish month abbreviations. Shared so the feed and the chart cannot drift. */
+/** English month abbreviations. Shared so the feed and the chart cannot drift. */
 export const SHORT_MONTHS = [
-  "ene", "feb", "mar", "abr", "may", "jun",
-  "jul", "ago", "sep", "oct", "nov", "dic",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ] as const;
 
 /**
- * `2026-12-01T21:48:33Z` -> `01 dic 21:48`.
+ * `2026-12-01T21:48:33Z` -> `01 Dec 21:48`.
  *
  * Why not just the time: the console mixes cycles from several days, so a bare
  * `HH:MM:SS` makes a correctly sorted feed look shuffled (02:48, then 18:55,

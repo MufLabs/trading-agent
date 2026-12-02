@@ -58,7 +58,7 @@ export function BacktestChart(): ReactNode {
         setMissingRun(null);
         setState({
           kind: "error",
-          message: body.error?.message ?? "No se pudo cargar el gráfico.",
+          message: body.error?.message ?? "Could not load the chart.",
         });
         return;
       }
@@ -66,7 +66,7 @@ export function BacktestChart(): ReactNode {
       lastGood.current = body.data.ticker;
       setState({ kind: "ready", payload: toChartPayload(body.data) });
     } catch {
-      setState({ kind: "error", message: "Error de red al cargar el gráfico." });
+      setState({ kind: "error", message: "Network error while loading the chart." });
     }
   }, []);
 
@@ -79,10 +79,10 @@ export function BacktestChart(): ReactNode {
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-terminal-border px-4 py-3">
         <div className="min-w-0">
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terminal-text">
-            Precio y decisiones
+            Price and decisions
           </h2>
           <p className="mt-1 text-xs text-terminal-muted">
-            Velas diarias del histórico medido, con cada operación marcada
+            Daily candles from the measured history, with every trade marked
           </p>
         </div>
         <div className="flex gap-1">
@@ -106,14 +106,14 @@ export function BacktestChart(): ReactNode {
       <div className="p-4">
         {missingRun !== null && (
           <p className="mb-3 rounded-md border border-terminal-border bg-terminal-bg px-3 py-2 font-mono text-[11px] text-terminal-muted">
-            No hay corrida de backtest para {missingRun}: se mantiene la última serie
-            medida. Genera una con `--ticker {missingRun}` para verlo con sus propios
-            datos.
+            No backtest run exists for {missingRun}: keeping the last measured
+            series. Generate one with `--ticker {missingRun}` to see it drawn from
+            its own data.
           </p>
         )}
         {state.kind === "loading" && (
           <div className="flex h-64 items-center justify-center text-xs text-terminal-muted">
-            Cargando histórico…
+            Loading history…
           </div>
         )}
 

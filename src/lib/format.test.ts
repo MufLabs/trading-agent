@@ -6,7 +6,7 @@ describe("formatStamp", () => {
     // Regression: the console showed only HH:MM:SS. Eight rows spread over
     // three days then read 02:48, 18:55, 02:55, 22:55 — a correctly sorted feed
     // that looks shuffled, because the date that explains the order is hidden.
-    expect(formatStamp("2026-12-01T21:48:33.000Z")).toBe("01 dic 21:48");
+    expect(formatStamp("2026-12-01T21:48:33.000Z")).toBe("01 Dec 21:48");
   });
 
   it("renders the same text on server and client", () => {
@@ -15,13 +15,13 @@ describe("formatStamp", () => {
     // trigger a hydration mismatch.
     const iso = "2026-08-03T04:05:06.000Z";
     expect(formatStamp(iso)).toBe(formatStamp(iso));
-    expect(formatStamp(iso)).toBe("03 ago 04:05");
+    expect(formatStamp(iso)).toBe("03 Aug 04:05");
   });
 
   it("handles every month abbreviation", () => {
     const months = [
-      "ene", "feb", "mar", "abr", "may", "jun",
-      "jul", "ago", "sep", "oct", "nov", "dic",
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
     months.forEach((label, index) => {
       const month = String(index + 1).padStart(2, "0");
