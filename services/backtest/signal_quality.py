@@ -29,10 +29,25 @@ THE CHECKS AND WHY EACH ONE EXISTS
    signature of curve-fitting. 2 percentage points is generous for a
    low-frequency ETF strategy and would already flag most overfit rules.
 
-4. ``validation_max_drawdown <= 1.5%``
+4. ``validation_max_drawdown / buy_and_hold_drawdown <= 50%``
    Return without drawdown is half a result. A strategy that earns 3% while
-   dropping 20% on the way is not tradeable at this account size -- and at $10
-   of capital, a deep drawdown is not recoverable through position sizing.
+   dropping 20% on the way is not tradeable at this account size.
+
+   This check is RELATIVE, and that is deliberate. An absolute limit (the
+   original 1.5%) was calibrated on five-minute crypto bars spanning about two
+   days. Applied to daily equity bars spanning fourteen months it becomes
+   unreachable: over our validation window, simply holding the ETF drew down
+   between 16% and 23%, so a 1.5% ceiling demanded a long-only strategy be
+   10.6x to 15.2x safer than the market it was trading. Nothing can satisfy
+   that while remaining long-only, so the check failed 5 of 5 instruments --
+   which told us nothing about the strategies.
+
+   The relative form asks the economically meaningful question instead: did the
+   strategy take less risk than simply holding the asset? 50% is still a
+   demanding bar. Measured on our own data it rejects all five instruments
+   (their ratios are 0.52x to 0.88x), so this is a correction of units, not a
+   loosening to manufacture a pass. A change that had produced approvals would
+   have been the wrong change.
 
 5. ``validation_trades >= 2``
    A backtest with one trade is an anecdote. Two is a low bar, deliberately:
@@ -57,7 +72,13 @@ from enum import Enum
 MIN_TRAIN_RETURN = 0.0  # strictly greater
 MIN_VALIDATION_RETURN = 0.0  # strictly greater
 MAX_TRAIN_VALIDATION_GAP = 0.02  # 2 percentage points
-MAX_VALIDATION_DRAWDOWN = 0.015  # 1.5%
+
+# Risk is judged RELATIVE to buy-and-hold, not against an absolute percentage.
+# See check 4 in the module docstring: an absolute limit calibrated on 5-minute
+# bars is unreachable on daily bars, and produced a gate that failed everything
+# for a reason that had nothing to do with the strategy.
+MAX_RELATIVE_DRAWDOWN = 0.50  # strategy drawdown must be <= half the market's
+
 MIN_VALIDATION_TRADES = 2
 
 
@@ -97,6 +118,11 @@ class GateReport:
     checks: tuple[CheckResult, ...]
     train: SliceMetrics
     validation: SliceMetrics
+    # The reference the drawdown check is measured against, and the resulting
+    # ratio. Carried on the report so a reader can recompute the verdict from
+    # the artefact instead of trusting a printed label.
+    buy_hold_drawdown: float | None = None
+    relative_drawdown: float | None = None
 
     @property
     def passed(self) -> bool:
@@ -137,6 +163,8 @@ class GateReport:
                 "max_drawdown": self.validation.max_drawdown,
                 "trades": self.validation.trades,
             },
+            "buy_hold_drawdown": self.buy_hold_drawdown,
+            "relative_drawdown": self.relative_drawdown,
         }
 
 
@@ -144,15 +172,69 @@ def _pct(x: float) -> str:
     return f"{x * 100:+.3f}%"
 
 
-def evaluate_signal_quality(train: SliceMetrics, validation: SliceMetrics) -> GateReport:
+def relative_drawdown(strategy_dd: float, buy_hold_dd: float | None) -> float | None:
+    """
+    Strategy drawdown divided by buy-and-hold drawdown, or ``None`` if it cannot
+    be computed.
+
+    EDGE CASES, AND WHY THEY ARE HANDLED THIS WAY
+    ---------------------------------------------
+    * ``buy_hold_dd is None`` -> ``None``. The caller did not supply a
+      reference, so the comparison is impossible. The gate treats this as a
+      FAILURE, not a pass: "I could not measure the risk" must never read as
+      "the risk was acceptable".
+    * ``buy_hold_dd <= 0`` and the strategy never drew down -> ``0.0``. Both
+      took no risk; the ratio is 0 by convention, which passes.
+    * ``buy_hold_dd <= 0`` but the strategy DID draw down -> ``inf``. The market
+      never fell and the strategy did, so it added risk without a reference
+      decline to justify it. Infinity fails any finite limit, which is correct.
+    """
+    if buy_hold_dd is None:
+        return None
+    if buy_hold_dd <= 0:
+        return 0.0 if strategy_dd <= 0 else float("inf")
+    return strategy_dd / buy_hold_dd
+
+
+def evaluate_signal_quality(
+    train: SliceMetrics,
+    validation: SliceMetrics,
+    *,
+    buy_hold_drawdown: float | None = None,
+) -> GateReport:
     """
     Apply all five checks. All are evaluated; none short-circuits.
 
     Reporting every failure at once matters: a caller who fixes only the first
     reported problem, re-runs, and hits the second has wasted a run and, worse,
     has been handed an invitation to "just adjust a parameter" twice.
+
+    `buy_hold_drawdown` is the maximum drawdown of simply holding the same asset
+    over the same validation window. It is required to judge risk, and omitting
+    it fails the gate closed rather than silently skipping the check.
     """
     gap = train.total_return - validation.total_return
+    ratio = relative_drawdown(validation.max_drawdown, buy_hold_drawdown)
+
+    if ratio is None:
+        dd_passed = False
+        dd_observed = "buy-and-hold drawdown not supplied"
+        dd_requirement = f"<= {MAX_RELATIVE_DRAWDOWN * 100:.0f}% of buy-and-hold drawdown"
+        dd_why = (
+            "Risk cannot be judged without a reference. Omitting the buy-and-hold "
+            "drawdown fails the gate closed rather than assuming the risk was fine."
+        )
+    else:
+        dd_passed = ratio <= MAX_RELATIVE_DRAWDOWN
+        dd_observed = (
+            f"{validation.max_drawdown * 100:.3f}% vs market {buy_hold_drawdown * 100:.3f}% "
+            f"= {ratio:.3f}x"
+        )
+        dd_requirement = f"<= {MAX_RELATIVE_DRAWDOWN:.2f}x the market's drawdown"
+        dd_why = (
+            "A strategy that falls almost as far as simply holding the asset has "
+            "not been paid for the risk it took."
+        )
 
     checks = (
         CheckResult(
@@ -177,11 +259,11 @@ def evaluate_signal_quality(train: SliceMetrics, validation: SliceMetrics) -> Ga
             why="A large drop out of sample is the signature of curve-fitting.",
         ),
         CheckResult(
-            name="validation_drawdown",
-            passed=validation.max_drawdown <= MAX_VALIDATION_DRAWDOWN,
-            observed=f"{validation.max_drawdown * 100:.3f}%",
-            requirement=f"<= {MAX_VALIDATION_DRAWDOWN * 100:.1f}%",
-            why="A strategy that drops 20% to earn 3% is not tradeable at this account size.",
+            name="validation_drawdown_relative",
+            passed=dd_passed,
+            observed=dd_observed,
+            requirement=dd_requirement,
+            why=dd_why,
         ),
         CheckResult(
             name="validation_trade_count",
@@ -194,7 +276,14 @@ def evaluate_signal_quality(train: SliceMetrics, validation: SliceMetrics) -> Ga
     )
 
     verdict = Verdict.PASSED if all(c.passed for c in checks) else Verdict.FAILED
-    return GateReport(verdict=verdict, checks=checks, train=train, validation=validation)
+    return GateReport(
+        verdict=verdict,
+        checks=checks,
+        train=train,
+        validation=validation,
+        buy_hold_drawdown=buy_hold_drawdown,
+        relative_drawdown=ratio,
+    )
 
 
 def measured_edge_pct(report: GateReport) -> float | None:

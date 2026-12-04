@@ -74,6 +74,40 @@ for t in VOO SPY QQQ DIA SCHD; do
 done
 ```
 
+## The candidate grid
+
+`run_backtest.py` evaluates **one** parameter set. `run_grid.py` searches **17**
+candidates across three families (SMA crossover, EMA crossover, z-score mean
+reversion) on all five ETFs — 85 backtests — and lets the gate decide each one.
+
+```bash
+# search everything, on cached data
+services/backtest/.venv/Scripts/python.exe services/backtest/run_grid.py --offline
+
+# a subset, without writing to the rejection ledger
+services/backtest/.venv/Scripts/python.exe services/backtest/run_grid.py \
+  --offline --tickers QQQ,DIA --no-ledger
+```
+
+The difference in claim is the point. One strategy gives *"I tested a rule and
+it failed"*. A grid gives *"I searched 85 combinations and 2 survived"* — a
+search result rather than an anecdote. It also exposes the risk a single test
+hides: with many candidates, some look good by luck.
+
+**The holdout is never read while searching.** A candidate has to pass the gate
+on train and validation before its ticker's holdout is opened, and then only
+once. When nothing passes, the holdout is not opened at all and the run says so.
+
+### Two ledgers
+
+| File | What it records | Why |
+| --- | --- | --- |
+| `rejections.jsonl` | One line per blocked candidate: family, parameters, the exact failed check, the numbers behind it | So a later run can say "these 83 combinations were already rejected" instead of repeating them. The useful half of the "memory" idea, without a vector database |
+| `holdout_audit.jsonl` | One line per holdout reveal: timestamp, ticker, candidate, result | `Holdout` only blocks a second reveal *within one process*. Re-running the script gives a fresh counter. This file makes a repeat look visible — the run prints a warning if a ticker's holdout was opened before |
+
+Neither file blocks anything. Re-running after fixing a bug is legitimate; what
+must not happen is a second look happening **quietly**.
+
 ## Interpreting the output
 
 The number that matters is **excess return versus buy-and-hold**, not the
@@ -85,19 +119,45 @@ If the gate fails, no edge is declared and `AGENT_EXPECTED_EDGE_PCT` must stay
 unset. The live R5 gate will then reject every order — which is the correct
 behaviour for an unvalidated strategy.
 
+## The drawdown check is relative, not absolute
+
+The risk check compares the strategy's maximum drawdown with **buy-and-hold's
+drawdown over the same validation window**, and requires it to be at most half:
+
+```
+strategy_max_drawdown / buy_and_hold_max_drawdown <= 0.50
+```
+
+It was originally an absolute `<= 1.5%`, taken from a widely shared article
+whose gate was calibrated on five-minute crypto bars spanning about two days.
+Applied to daily equity bars over fourteen months, that ceiling was unreachable:
+simply holding the ETF drew down 16–23% over our validation window, so a 1.5%
+limit demanded a long-only strategy be 10.6× to 15.2× safer than the market it
+was trading. Every instrument failed for a reason that had nothing to do with
+the strategy.
+
+The relative form asks the meaningful question instead: *did the strategy take
+less risk than simply holding the asset?* It is not a loosening — measured on
+our own data it still rejects all five ETFs in the single-strategy runs
+(0.52×–0.88×) and 83 of 85 grid candidates. A change that had produced approvals
+would have been the wrong change.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `split.py` | Chronological 60/20/20 split, locked one-shot holdout |
-| `strategy.py` | SMA crossover strategy, event-driven engine, buy-and-hold baseline |
+| `strategy.py` | SMA crossover, event-driven engine, buy-and-hold return and drawdown |
+| `families.py` | The three strategy families and the 17-candidate grid definition |
 | `cost_model.py` | Python mirror of the TypeScript cost model, constants read from `config.ts` |
-| `signal_quality.py` | The five-check gate and the edge handoff |
-| `run_backtest.py` | The single entry point; prints and writes the result |
+| `signal_quality.py` | The five-check gate, including the relative drawdown rule |
+| `holdout_ledger.py` | Persistent audit of every holdout reveal |
+| `run_backtest.py` | Single-strategy entry point; prints and writes the result |
+| `run_grid.py` | Grid search entry point; writes `grid_result.json` and the rejection ledger |
 | `RESULTS.md` | The current findings, stated plainly |
 | `LICENSING.md` | Why `vectorbt` is *not* vendored here, and what it would mean if it were |
 | `requirements.txt` | Pinned dependencies |
-| `tests/` | 58 tests, including three look-ahead attacks and a mutation test |
+| `tests/` | 66 tests, including three look-ahead attacks, a mutation test, and the gate's edge cases |
 
 ## Dependencies
 

@@ -130,10 +130,31 @@ Verás una pantalla oscura con:
 - un saldo de **$10.12** (dinero ficticio),
 - una lista de **8 decisiones de ejemplo**,
 - un gráfico de velas,
-- un aviso que dice **DEMO DATA**.
+- un aviso que dice **DEMO DATA**,
+- un recuadro nuevo arriba que dice **Demo sandbox**.
 
 El botón rojo de “Kill switch” estará **desactivado**. Es correcto: en la demo no
 hay ninguna cuenta que detener.
+
+### Paso 4b — Prueba la demo con TU cifra
+
+En el recuadro **Demo sandbox** verás un campo que dice *Starting equity (USD)*.
+Ahí puedes escribir, por ejemplo, `1000` y pulsar **Apply capital**. También
+puedes pulsar directamente los botones `$100`, `$1,000` o `$10,000`.
+
+Verás que cambian al instante:
+
+- el saldo y el buying power,
+- el límite duro del 20%,
+- las posiciones,
+- las 8 decisiones del registro, **incluso el texto de los rechazos**.
+
+Es totalmente seguro: sigue siendo dinero ficticio. No se conecta ningún broker,
+base de datos ni IA. Las reglas (los 5 ETF permitidos, el máximo del 20% y el
+mínimo de $1) **no cambian**. Si escribes un número menor a `$10.12` o mayor a
+`$1,000,000`, la página vuelve al valor original.
+
+Si quieres volver al inicio, pulsa **Reset**.
 
 ### Paso 5 — Apágalo cuando termines
 
@@ -246,6 +267,105 @@ R5: ... no measured expected edge was supplied ...
 
 **Eso es correcto.** Significa: “no tengo pruebas de que esta operación gane
 dinero, así que no la hago”. No es un error que debas “arreglar”.
+
+---
+
+## 4b. Por qué el sistema no opera: la puerta de calidad
+
+Esta es la parte que más importa entender, y está pensada para alguien que
+recién empieza. No hace falta saber de bolsa.
+
+### La idea en una frase
+
+Antes de permitir que una estrategia opere, el sistema le hace **cinco
+preguntas**. Si falla una, no opera. Y “no opera” es una respuesta completa, no
+un problema que haya que resolver.
+
+### Las cinco preguntas, en palabras normales
+
+| # | La pregunta |
+| --- | --- |
+| 1 | ¿Ganó dinero en la parte de la historia donde se construyó? |
+| 2 | ¿Ganó dinero en la parte que **no** había visto? |
+| 3 | ¿Empeoró mucho al pasar a la parte que no había visto? |
+| 4 | ¿Cayó menos que simplemente comprar y mantener el ETF? |
+| 5 | ¿Hizo al menos dos operaciones? (una sola es casualidad) |
+
+La **pregunta 2** es la clave. La historia se parte en tres trozos por fecha:
+
+- **entrenamiento** (60%) — donde se puede ajustar
+- **validación** (20%) — donde se hacen las cinco preguntas
+- **holdout** (20%) — sellado, se abre **una sola vez**, y solo si pasó las cinco
+
+Ganar dinero en la parte que ya viste demuestra poco. Ganar dinero en la parte
+que nunca viste es lo que significa algo.
+
+### La pregunta 4, que es la que cambió
+
+Antes decía: *“la estrategia no puede caer más de un 1,5% desde su punto más
+alto”*. Suena razonable. **No lo era.**
+
+Durante los 14 meses que se usan para evaluar, **comprar y mantener el ETF cayó
+entre un 16% y un 23%**. Eso es normal en bolsa. Entonces la regla exigía que la
+estrategia fuera **entre 10 y 15 veces más tranquila que el mercado en el que
+opera**. Eso es imposible si solo compras el mismo ETF: tendrías que estar en
+efectivo casi todo el tiempo, y entonces fallarías las preguntas 1 y 2.
+
+Resultado: los cinco ETFs fallaban esa pregunta. No porque las estrategias
+fueran malas, sino porque **la pregunta no tenía respuesta posible**.
+
+Ahora la pregunta es una **comparación**:
+
+> ¿Cayó la estrategia menos de la mitad de lo que cayó simplemente mantener el ETF?
+
+Es la misma idea, pero significa lo mismo en días o en años, y responde a lo que
+de verdad importa: *asumiste riesgo, ¿te pagaron por él?*
+
+**Esto no fue aflojar la regla para que algo pasara.** Después del cambio, los
+cinco ETFs **siguen fallando**. Si el cambio hubiera aprobado estrategias, se
+habría rechazado.
+
+### La búsqueda: 85 estrategias, no una
+
+Antes se probaba **una** estrategia. Eso da una frase débil: *“probé esta regla
+y no funcionó”*. Es una anécdota.
+
+Ahora se prueban **85 combinaciones** (17 variantes × 5 ETFs) en tres estilos
+distintos. La frase pasa a ser: *“busqué en 85 combinaciones y sobrevivieron 2”*.
+Eso es un resultado de búsqueda, no una anécdota.
+
+**El resultado, sin adornos:**
+
+- 85 combinaciones probadas
+- **2 pasaron** las cinco preguntas
+- **Las dos perdieron contra no hacer nada** cuando por fin vieron el holdout
+
+Esa última línea es lo más útil de todo el proyecto. Demuestra que la puerta es
+un **filtro, no una promesa**. “Pasó” significa “todavía no está descartada”, no
+“va a ganar dinero”. Un sistema que se hubiera detenido en “¡pasaron 2!” y
+hubiera operado habría perdido dinero con las dos.
+
+### El registro de ideas rechazadas
+
+Cada estrategia bloqueada se escribe en `services/backtest/rejections.jsonl`,
+con el motivo exacto y los números. Sirve para no repetir en silencio algo que
+ya se sabe que falla.
+
+Y `services/backtest/holdout_audit.jsonl` anota cada vez que se abrió el holdout.
+El programa te avisa si ya se había abierto antes para ese ETF. No lo prohíbe
+—repetir una corrida después de arreglar un error es legítimo— pero no deja que
+una segunda mirada ocurra en silencio.
+
+### Cómo verlo tú mismo
+
+```bash
+# la búsqueda completa (usa los datos ya descargados)
+services/backtest/.venv/Scripts/python.exe services/backtest/run_grid.py --offline
+```
+
+Verás una tabla por ETF con cada candidato, su resultado, y `PASS` o `BLOCK`.
+Al final, el total: cuántas se probaron, cuántas pasaron, y cuántas veces se
+abrió el holdout.
 
 ---
 

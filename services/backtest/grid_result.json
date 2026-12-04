@@ -1,0 +1,5035 @@
+{
+  "generated_at": "2026-12-04T17:58:47+00:00",
+  "period": {
+    "start": "2020-12-05",
+    "end": "2026-12-04"
+  },
+  "capital_usd": 10.0,
+  "grid_size": 17,
+  "tickers": [
+    "VOO",
+    "SPY",
+    "QQQ",
+    "DIA",
+    "SCHD"
+  ],
+  "totals": {
+    "candidates_evaluated": 85,
+    "passed": 2,
+    "blocked": 83,
+    "holdout_accesses": 2
+  },
+  "results": {
+    "VOO": {
+      "rows": 1505,
+      "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+      "buy_hold": {
+        "validation_return": 0.203865559226303,
+        "validation_max_drawdown": 0.18689391207974984
+      },
+      "candidates": [
+        {
+          "name": "ema_12_26",
+          "family": "ema",
+          "params": {
+            "fast": 12.0,
+            "slow": 26.0
+          },
+          "train": {
+            "total_return": 0.4510420112893591,
+            "max_drawdown": 0.12346345937792907,
+            "trades": 23,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.21920498882907272,
+            "max_drawdown": 0.06870297876454644,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.36760415574815547,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+45.104%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+21.920%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "23.184pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "6.870% vs market 18.689% = 0.368x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_9_21",
+          "family": "ema",
+          "params": {
+            "fast": 9.0,
+            "slow": 21.0
+          },
+          "train": {
+            "total_return": 0.3987897328221484,
+            "max_drawdown": 0.16794220203019228,
+            "trades": 25,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.1696930584308145,
+            "max_drawdown": 0.07627474880077637,
+            "trades": 11,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.40811788865668897,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+39.879%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.969%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "22.910pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.627% vs market 18.689% = 0.408x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "11",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_20_50",
+          "family": "ema",
+          "params": {
+            "fast": 20.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.197785273879051,
+            "max_drawdown": 0.26663546553640777,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.16291234721065156,
+            "max_drawdown": 0.07337699492651978,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.39261308252357063,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+19.779%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.291%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.487pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.338% vs market 18.689% = 0.393x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_10_50",
+          "family": "sma",
+          "params": {
+            "fast": 10.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.40353631961138936,
+            "max_drawdown": 0.1349728000779708,
+            "trades": 19,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.15592920015843995,
+            "max_drawdown": 0.08728157043915098,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.46701130854335643,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+40.354%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+15.593%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "24.761pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.728% vs market 18.689% = 0.467x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_26_60",
+          "family": "ema",
+          "params": {
+            "fast": 26.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.4191044710118943,
+            "max_drawdown": 0.22246561684688224,
+            "trades": 13,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.14226789250751964,
+            "max_drawdown": 0.08674743471705686,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.46415334641847883,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+41.910%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+14.227%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "27.684pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.675% vs market 18.689% = 0.464x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_60",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.2308970445373891,
+            "max_drawdown": 0.23676316512340437,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.11826581104156678,
+            "max_drawdown": 0.09716788812482889,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5199093274015593,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+23.090%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+11.827%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "11.263pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.717% vs market 18.689% = 0.520x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.12350310353811693,
+            "max_drawdown": 0.18019613770201215,
+            "trades": 50,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.08759007063995075,
+            "max_drawdown": 0.11939411245439781,
+            "trades": 16,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.6388336095370026,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+12.350%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+8.759%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.591pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "11.939% vs market 18.689% = 0.639x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "16",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_50_200",
+          "family": "sma",
+          "params": {
+            "fast": 50.0,
+            "slow": 200.0
+          },
+          "train": {
+            "total_return": 0.40642192177498726,
+            "max_drawdown": 0.14500296343248573,
+            "trades": 3,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.08275634469866891,
+            "max_drawdown": 0.021536880031132192,
+            "trades": 1,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.11523585648922663,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_trade_count"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+40.642%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+8.276%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "32.367pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "2.154% vs market 18.689% = 0.115x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": false,
+              "observed": "1",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.06513201720061605,
+            "max_drawdown": 0.13797795753969658,
+            "trades": 38,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.06828142815969204,
+            "max_drawdown": 0.1039185189627,
+            "trades": 10,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5560294490403558,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+6.513%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+6.828%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-0.315pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "10.392% vs market 18.689% = 0.556x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "10",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.2774097893495833,
+            "max_drawdown": 0.09800367296944829,
+            "trades": 32,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.06379306365850965,
+            "max_drawdown": 0.09773227822092954,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.522929169459656,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+27.741%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+6.379%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "21.362pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.773% vs market 18.689% = 0.523x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_100",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 100.0
+          },
+          "train": {
+            "total_return": 0.28406555180707593,
+            "max_drawdown": 0.20813250386664212,
+            "trades": 9,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.058515884033351104,
+            "max_drawdown": 0.08763684905948939,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.4689122726592277,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+28.407%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+5.852%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "22.555pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.764% vs market 18.689% = 0.469x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.04594315528580317,
+            "max_drawdown": 0.17502544822459307,
+            "trades": 18,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.007728747400542524,
+            "max_drawdown": 0.17712767915210434,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9477445101396447,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.594%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+0.773%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.821pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.713% vs market 18.689% = 0.948x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.044511385745949636,
+            "max_drawdown": 0.1160869875971805,
+            "trades": 10,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.018401771185323313,
+            "max_drawdown": 0.14981711004741705,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8016157850208,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.451%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.840%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "6.291pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "14.982% vs market 18.689% = 0.802x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.10025820655415511,
+            "max_drawdown": 0.14253790317815074,
+            "trades": 34,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.020561992063716873,
+            "max_drawdown": 0.17807216525486852,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9527981049424608,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+10.026%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.056%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "12.082pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.807% vs market 18.689% = 0.953x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.006693193525128471,
+            "max_drawdown": 0.14484957896759157,
+            "trades": 12,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.02357641136884876,
+            "max_drawdown": 0.15409499240999,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8245051467713718,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+0.669%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.358%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.027pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.409% vs market 18.689% = 0.825x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.3410450385123166,
+            "max_drawdown": 0.08469578258937616,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.024650992985358933,
+            "max_drawdown": 0.17712767915210434,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9477445101396447,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+34.105%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.465%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "36.570pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.713% vs market 18.689% = 0.948x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.18288019098629835,
+            "max_drawdown": 0.14253790317815068,
+            "trades": 26,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.0319047889271463,
+            "max_drawdown": 0.17712767915210428,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9477445101396444,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+18.288%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-3.190%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "21.478pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.713% vs market 18.689% = 0.948x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        }
+      ],
+      "holdout": null
+    },
+    "SPY": {
+      "rows": 1505,
+      "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+      "buy_hold": {
+        "validation_return": 0.20240015739617156,
+        "validation_max_drawdown": 0.18755237333914387
+      },
+      "candidates": [
+        {
+          "name": "ema_12_26",
+          "family": "ema",
+          "params": {
+            "fast": 12.0,
+            "slow": 26.0
+          },
+          "train": {
+            "total_return": 0.44846744405833405,
+            "max_drawdown": 0.12348611256970692,
+            "trades": 23,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.2183983013739253,
+            "max_drawdown": 0.06865125391678525,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.36603777757931,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+44.847%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+21.840%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "23.007pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "6.865% vs market 18.755% = 0.366x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_9_21",
+          "family": "ema",
+          "params": {
+            "fast": 9.0,
+            "slow": 21.0
+          },
+          "train": {
+            "total_return": 0.39714185935608537,
+            "max_drawdown": 0.16755132948735574,
+            "trades": 25,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.16861367941712616,
+            "max_drawdown": 0.07646836118380763,
+            "trades": 11,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.40771737420529885,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+39.714%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.861%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "22.853pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.647% vs market 18.755% = 0.408x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "11",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_20_50",
+          "family": "ema",
+          "params": {
+            "fast": 20.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.19553394572724958,
+            "max_drawdown": 0.2663624783774204,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.16240174289558668,
+            "max_drawdown": 0.07317621954970094,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.3901641885244456,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+19.553%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.240%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.313pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.318% vs market 18.755% = 0.390x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_10_50",
+          "family": "sma",
+          "params": {
+            "fast": 10.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.40164634612531636,
+            "max_drawdown": 0.13494271950980355,
+            "trades": 19,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.1555211483573947,
+            "max_drawdown": 0.08705150048064593,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.46414502216527004,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+40.165%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+15.552%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "24.613pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.705% vs market 18.755% = 0.464x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_26_60",
+          "family": "ema",
+          "params": {
+            "fast": 26.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.4151214164950563,
+            "max_drawdown": 0.22269434221299642,
+            "trades": 13,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.1418306005581787,
+            "max_drawdown": 0.08644418482885582,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.4609069098397495,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+41.512%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+14.183%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "27.329pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.644% vs market 18.755% = 0.461x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_60",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.22710837780160825,
+            "max_drawdown": 0.2376614122665454,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.11772737042720216,
+            "max_drawdown": 0.09703416873599097,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.517371052194193,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+22.711%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+11.773%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "10.938pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.703% vs market 18.755% = 0.517x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.12252313456164074,
+            "max_drawdown": 0.17964249880257158,
+            "trades": 50,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.08760801814612425,
+            "max_drawdown": 0.1193055253797205,
+            "trades": 16,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.6361184519056169,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+12.252%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+8.761%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.492pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "11.931% vs market 18.755% = 0.636x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "16",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_50_200",
+          "family": "sma",
+          "params": {
+            "fast": 50.0,
+            "slow": 200.0
+          },
+          "train": {
+            "total_return": 0.4039520199365077,
+            "max_drawdown": 0.14489495501088925,
+            "trades": 3,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.08247915136600525,
+            "max_drawdown": 0.02156512376759592,
+            "trades": 1,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.11498187617493126,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_trade_count"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+40.395%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+8.248%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "32.147pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "2.157% vs market 18.755% = 0.115x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": false,
+              "observed": "1",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.0652546971876804,
+            "max_drawdown": 0.13737282076717636,
+            "trades": 38,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.06841604946887828,
+            "max_drawdown": 0.10369989915168881,
+            "trades": 10,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5529116870420626,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+6.525%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+6.842%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-0.316pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "10.370% vs market 18.755% = 0.553x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "10",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.27678917445853485,
+            "max_drawdown": 0.09779793453568388,
+            "trades": 32,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.06380025100022291,
+            "max_drawdown": 0.09760405212952784,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5204095815574358,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+27.679%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+6.380%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "21.299pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.760% vs market 18.755% = 0.520x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_100",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 100.0
+          },
+          "train": {
+            "total_return": 0.2892289615346641,
+            "max_drawdown": 0.20329231010488208,
+            "trades": 9,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.05834627706222264,
+            "max_drawdown": 0.08738480507346431,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.46592215026492717,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+28.923%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+5.835%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "23.088pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "8.738% vs market 18.755% = 0.466x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.04531481622675191,
+            "max_drawdown": 0.17478769515927436,
+            "trades": 18,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.007506618954442779,
+            "max_drawdown": 0.1769907890954732,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9436872802213355,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.531%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+0.751%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.781pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.699% vs market 18.755% = 0.944x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.044793006394768395,
+            "max_drawdown": 0.11581062618018594,
+            "trades": 10,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.01859896537206467,
+            "max_drawdown": 0.14967841699195045,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.7980619723819363,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.479%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.860%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "6.339pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "14.968% vs market 18.755% = 0.798x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.08552935970204771,
+            "max_drawdown": 0.1422168715441605,
+            "trades": 34,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.020458270693299065,
+            "max_drawdown": 0.17791473473803673,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9486136142693339,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.553%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.046%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "10.599pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.791% vs market 18.755% = 0.949x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.00636327402251311,
+            "max_drawdown": 0.14417832419784973,
+            "trades": 12,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.023711529916061735,
+            "max_drawdown": 0.15394701159232813,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8208214529706407,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+0.636%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.371%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.007pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.395% vs market 18.755% = 0.821x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.3220276036123771,
+            "max_drawdown": 0.08463075975875907,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.024748922865908442,
+            "max_drawdown": 0.1769907890954732,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9436872802213355,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+32.203%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.475%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "34.678pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.699% vs market 18.755% = 0.944x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.1663292003657709,
+            "max_drawdown": 0.14221687154416052,
+            "trades": 26,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.03171590769176351,
+            "max_drawdown": 0.17699078909547325,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9436872802213357,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+16.633%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-3.172%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "19.805pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.699% vs market 18.755% = 0.944x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        }
+      ],
+      "holdout": null
+    },
+    "QQQ": {
+      "rows": 1505,
+      "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+      "buy_hold": {
+        "validation_return": 0.2171569777307527,
+        "validation_max_drawdown": 0.22768313348448685
+      },
+      "candidates": [
+        {
+          "name": "ema_9_21",
+          "family": "ema",
+          "params": {
+            "fast": 9.0,
+            "slow": 21.0
+          },
+          "train": {
+            "total_return": 0.30648820665027066,
+            "max_drawdown": 0.2773822387994581,
+            "trades": 35,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.275374830752118,
+            "max_drawdown": 0.0949570868731812,
+            "trades": 9,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.4170580640732928,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+30.649%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+27.537%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "3.111pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "9.496% vs market 22.768% = 0.417x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "9",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_10_50",
+          "family": "sma",
+          "params": {
+            "fast": 10.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.22958613423178525,
+            "max_drawdown": 0.23188380648196613,
+            "trades": 23,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.24720587597639448,
+            "max_drawdown": 0.10293725135125406,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.45210749595673355,
+          "verdict": "PASSED",
+          "failures": [],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+22.959%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+24.721%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-1.762pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "10.294% vs market 22.768% = 0.452x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_20_50",
+          "family": "ema",
+          "params": {
+            "fast": 20.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.2925596423290715,
+            "max_drawdown": 0.24763828726928042,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.1963939387078792,
+            "max_drawdown": 0.100230185331511,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.44021787559569125,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+29.256%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+19.639%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "9.617pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "10.023% vs market 22.768% = 0.440x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_12_26",
+          "family": "ema",
+          "params": {
+            "fast": 12.0,
+            "slow": 26.0
+          },
+          "train": {
+            "total_return": 0.3891029332276455,
+            "max_drawdown": 0.2475907478619786,
+            "trades": 27,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.17149128679017114,
+            "max_drawdown": 0.13018789707053383,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5717942083725063,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+38.910%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+17.149%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "21.761pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "13.019% vs market 22.768% = 0.572x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_60",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.20875418027688025,
+            "max_drawdown": 0.3105841922944981,
+            "trades": 21,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.16426043056824877,
+            "max_drawdown": 0.12322251890800588,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.541201787862787,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+20.875%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.426%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "4.449pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.322% vs market 22.768% = 0.541x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_26_60",
+          "family": "ema",
+          "params": {
+            "fast": 26.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.5948702563315684,
+            "max_drawdown": 0.19964980138059468,
+            "trades": 11,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.16426043056824877,
+            "max_drawdown": 0.12322251890800588,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.541201787862787,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+59.487%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+16.426%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "43.061pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.322% vs market 22.768% = 0.541x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.08278567450832028,
+            "max_drawdown": 0.2509117379039578,
+            "trades": 42,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.15579860624059877,
+            "max_drawdown": 0.11482821472021583,
+            "trades": 12,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5043334258575619,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.279%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+15.580%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-7.301pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "11.483% vs market 22.768% = 0.504x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "12",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_50_200",
+          "family": "sma",
+          "params": {
+            "fast": 50.0,
+            "slow": 200.0
+          },
+          "train": {
+            "total_return": 0.6723283265190882,
+            "max_drawdown": 0.2128430965639162,
+            "trades": 3,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.12281322801969523,
+            "max_drawdown": 0.03680740100699681,
+            "trades": 1,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.16166063969558234,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_trade_count"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+67.233%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+12.281%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "54.952pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "3.681% vs market 22.768% = 0.162x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": false,
+              "observed": "1",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.0819489777803751,
+            "max_drawdown": 0.2715235859409667,
+            "trades": 50,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.11510453033694201,
+            "max_drawdown": 0.1625275446576621,
+            "trades": 16,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.7138321674088163,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.195%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+11.510%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-3.316pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "16.253% vs market 22.768% = 0.714x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "16",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_100",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 100.0
+          },
+          "train": {
+            "total_return": 0.4763938777926118,
+            "max_drawdown": 0.24941912181615986,
+            "trades": 7,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.10568830951014814,
+            "max_drawdown": 0.12484025503851953,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5483069963415867,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+47.639%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+10.569%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "37.071pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.484% vs market 22.768% = 0.548x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.08116428194994577,
+            "max_drawdown": 0.17460511733757747,
+            "trades": 30,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.023497053845999538,
+            "max_drawdown": 0.10338970806731436,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.45409471700879767,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.116%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.350%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "5.767pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "10.339% vs market 22.768% = 0.454x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.1671755407039539,
+            "max_drawdown": 0.28032117363382714,
+            "trades": 36,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.00909998876669782,
+            "max_drawdown": 0.21010284005238808,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9227861407077104,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+16.718%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+0.910%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "15.808pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "21.010% vs market 22.768% = 0.923x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.28829777719061,
+            "max_drawdown": 0.22753557355629112,
+            "trades": 30,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.02308182676861712,
+            "max_drawdown": 0.19989551346310813,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8779548594745951,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+28.830%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.308%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "31.138pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "19.990% vs market 22.768% = 0.878x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.08904133035788017,
+            "max_drawdown": 0.23855280517215383,
+            "trades": 18,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.026521593256358323,
+            "max_drawdown": 0.19989551346310827,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8779548594745957,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.904%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.652%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "11.556pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "19.990% vs market 22.768% = 0.878x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.11251527558430965,
+            "max_drawdown": 0.21842406786369198,
+            "trades": 16,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.026521593256358323,
+            "max_drawdown": 0.19989551346310827,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8779548594745957,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+11.252%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-2.652%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "13.904pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "19.990% vs market 22.768% = 0.878x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.1268407058885476,
+            "max_drawdown": 0.2523492903937678,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.055601334501693064,
+            "max_drawdown": 0.21010284005238816,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9227861407077107,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+12.684%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-5.560%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "18.244pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "21.010% vs market 22.768% = 0.923x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.2807975670681698,
+            "max_drawdown": 0.1715730618707054,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.0656776096751031,
+            "max_drawdown": 0.19989551346310827,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8779548594745957,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+28.080%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-6.568%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "34.648pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "19.990% vs market 22.768% = 0.878x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        }
+      ],
+      "holdout": {
+        "candidate": "sma_10_50",
+        "return": 0.02858947732010524,
+        "max_drawdown": 0.11269590926120465,
+        "trades": 8,
+        "buy_hold_return": 0.13289389897776216,
+        "audit": {
+          "access_count": 1,
+          "reasons": [
+            "grid: best gate-passing candidate sma_10_50 on QQQ"
+          ],
+          "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+          "locked": true
+        }
+      }
+    },
+    "DIA": {
+      "rows": 1505,
+      "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+      "buy_hold": {
+        "validation_return": 0.1793835255965721,
+        "validation_max_drawdown": 0.1595432812623528
+      },
+      "candidates": [
+        {
+          "name": "ema_9_21",
+          "family": "ema",
+          "params": {
+            "fast": 9.0,
+            "slow": 21.0
+          },
+          "train": {
+            "total_return": 0.131721553944066,
+            "max_drawdown": 0.15263563764923332,
+            "trades": 33,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.1403612022551169,
+            "max_drawdown": 0.05178041775457804,
+            "trades": 9,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.3245540479353084,
+          "verdict": "PASSED",
+          "failures": [],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+13.172%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+14.036%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-0.864pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "5.178% vs market 15.954% = 0.325x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "9",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_12_26",
+          "family": "ema",
+          "params": {
+            "fast": 12.0,
+            "slow": 26.0
+          },
+          "train": {
+            "total_return": 0.17277339369259526,
+            "max_drawdown": 0.14369813782106944,
+            "trades": 29,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.11703423106509678,
+            "max_drawdown": 0.0703897313203964,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.4411952089956556,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+17.277%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+11.703%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "5.574pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.039% vs market 15.954% = 0.441x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_26_60",
+          "family": "ema",
+          "params": {
+            "fast": 26.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.1510764379851981,
+            "max_drawdown": 0.16099393573235152,
+            "trades": 13,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.09831379810215299,
+            "max_drawdown": 0.07481952539920722,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.4689606783012948,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+15.108%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+9.831%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "5.276pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "7.482% vs market 15.954% = 0.469x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_20_50",
+          "family": "ema",
+          "params": {
+            "fast": 20.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.06184742731495074,
+            "max_drawdown": 0.18734701812938062,
+            "trades": 19,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.08259770307773966,
+            "max_drawdown": 0.10434738942282058,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.6540381305761905,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+6.185%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+8.260%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-2.075pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "10.435% vs market 15.954% = 0.654x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_10_50",
+          "family": "sma",
+          "params": {
+            "fast": 10.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.0376491219002828,
+            "max_drawdown": 0.19478783077108583,
+            "trades": 25,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.07502283750260226,
+            "max_drawdown": 0.11061421236901321,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.693317897775459,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+3.765%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+7.502%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-3.737pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "11.061% vs market 15.954% = 0.693x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.11276568984584365,
+            "max_drawdown": 0.10965388639746788,
+            "trades": 42,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.05738386452442299,
+            "max_drawdown": 0.08692171680584086,
+            "trades": 10,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5448159027324184,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+11.277%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+5.738%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "5.538pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.692% vs market 15.954% = 0.545x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "10",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_50_200",
+          "family": "sma",
+          "params": {
+            "fast": 50.0,
+            "slow": 200.0
+          },
+          "train": {
+            "total_return": 0.1386796283779672,
+            "max_drawdown": 0.17412652414380228,
+            "trades": 3,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.049936218623305884,
+            "max_drawdown": 0.024316735753157903,
+            "trades": 1,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.1524146649157321,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_trade_count"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+13.868%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.994%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "8.874pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "2.432% vs market 15.954% = 0.152x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": false,
+              "observed": "1",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_60",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.11047183627656257,
+            "max_drawdown": 0.17201738698268007,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.04426542281146055,
+            "max_drawdown": 0.1340293010852117,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8400811367594606,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+11.047%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.427%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "6.621pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "13.403% vs market 15.954% = 0.840x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.23455632434684864,
+            "max_drawdown": 0.11133006907116183,
+            "trades": 54,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.02764854833625634,
+            "max_drawdown": 0.09265318812221351,
+            "trades": 10,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5807401439227937,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+23.456%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.765%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "20.691pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.265% vs market 15.954% = 0.581x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "10",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.2117217913586785,
+            "max_drawdown": 0.10062958329591197,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.024121660211320693,
+            "max_drawdown": 0.12889073032391152,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8078731320058772,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+21.172%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.412%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "18.760pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.889% vs market 15.954% = 0.808x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.11189931291856947,
+            "max_drawdown": 0.10945735234493262,
+            "trades": 34,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.022669914837369732,
+            "max_drawdown": 0.08692171342256168,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.544815881526391,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+11.190%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.267%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "8.923pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.692% vs market 15.954% = 0.545x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.08302055468749625,
+            "max_drawdown": 0.11590307647410984,
+            "trades": 36,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.013874482314405866,
+            "max_drawdown": 0.15345722619305005,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9618532662663818,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.302%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+1.387%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "6.915pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.346% vs market 15.954% = 0.962x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_100",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 100.0
+          },
+          "train": {
+            "total_return": -0.0189337846058228,
+            "max_drawdown": 0.17115523924770157,
+            "trades": 13,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.008949220025669113,
+            "max_drawdown": 0.09073024810127528,
+            "trades": 3,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5686873642273821,
+          "verdict": "FAILED",
+          "failures": [
+            "train_return_positive",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": false,
+              "observed": "-1.893%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+0.895%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-2.788pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.073% vs market 15.954% = 0.569x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "3",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.15405861331801862,
+            "max_drawdown": 0.10945735234493253,
+            "trades": 32,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.007109644108570912,
+            "max_drawdown": 0.15345722619305002,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9618532662663816,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+15.406%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+0.711%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "14.695pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.346% vs market 15.954% = 0.962x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.10874558539093115,
+            "max_drawdown": 0.1159018008058076,
+            "trades": 22,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.009887784028480872,
+            "max_drawdown": 0.12889073032391143,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8078731320058766,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+10.875%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-0.989%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "11.863pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.889% vs market 15.954% = 0.808x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.23202551925125903,
+            "max_drawdown": 0.10062958329591198,
+            "trades": 18,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.013163394889515522,
+            "max_drawdown": 0.12889073032391155,
+            "trades": 2,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8078731320058773,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+23.203%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.316%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "24.519pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.889% vs market 15.954% = 0.808x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "2",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.17468471705315167,
+            "max_drawdown": 0.07610338213184006,
+            "trades": 26,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.015358681490730674,
+            "max_drawdown": 0.12889073032391143,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8078731320058766,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+17.468%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.536%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "19.004pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "12.889% vs market 15.954% = 0.808x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        }
+      ],
+      "holdout": {
+        "candidate": "ema_9_21",
+        "return": 0.06651344194350965,
+        "max_drawdown": 0.07104549464434069,
+        "trades": 10,
+        "buy_hold_return": 0.12787445946554943,
+        "audit": {
+          "access_count": 1,
+          "reasons": [
+            "grid: best gate-passing candidate ema_9_21 on DIA"
+          ],
+          "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+          "locked": true
+        }
+      }
+    },
+    "SCHD": {
+      "rows": 1505,
+      "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
+      "buy_hold": {
+        "validation_return": 0.07099954852288293,
+        "validation_max_drawdown": 0.16124831944929582
+      },
+      "candidates": [
+        {
+          "name": "z_20_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.08540166244694873,
+            "max_drawdown": 0.11549450448177047,
+            "trades": 34,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.0439502715489132,
+            "max_drawdown": 0.08846546464855566,
+            "trades": 8,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5486287543999703,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.540%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.395%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "4.145pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.847% vs market 16.125% = 0.549x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "8",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.12400025793497668,
+            "max_drawdown": 0.09500923973761657,
+            "trades": 54,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.04270276833435176,
+            "max_drawdown": 0.09048112085800418,
+            "trades": 15,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5611290782255611,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+12.400%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.270%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "8.130pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.048% vs market 16.125% = 0.561x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "15",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.2705020645008952,
+            "max_drawdown": 0.0674870695349999,
+            "trades": 26,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.040760004686386075,
+            "max_drawdown": 0.08846552884007289,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5486291524910477,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+27.050%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.076%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "22.974pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.847% vs market 16.125% = 0.549x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.23891810846139788,
+            "max_drawdown": 0.06108597555759423,
+            "trades": 16,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.040760004686386075,
+            "max_drawdown": 0.08846552884007289,
+            "trades": 4,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5486291524910477,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+23.892%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+4.076%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "19.816pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.847% vs market 16.125% = 0.549x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "4",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_50_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 50.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.3107061065537152,
+            "max_drawdown": 0.07711400535783863,
+            "trades": 36,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.0356456682994807,
+            "max_drawdown": 0.08846546039438945,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5486287280172691,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+31.071%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+3.565%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "27.506pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.847% vs market 16.125% = 0.549x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.0
+          },
+          "train": {
+            "total_return": 0.2028171531170539,
+            "max_drawdown": 0.10249272934088413,
+            "trades": 44,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.02166579233027317,
+            "max_drawdown": 0.09639741654014689,
+            "trades": 9,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.59781966639633,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+20.282%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.167%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "18.115pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.640% vs market 16.125% = 0.598x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "9",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_2.0",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 2.0
+          },
+          "train": {
+            "total_return": 0.17684997961999188,
+            "max_drawdown": 0.08253356933147314,
+            "trades": 24,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.02093084077116334,
+            "max_drawdown": 0.09047964514980363,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.561119926451418,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+17.685%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+2.093%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "15.592pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.048% vs market 16.125% = 0.561x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_30_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 30.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.15838034680374982,
+            "max_drawdown": 0.12204611973909593,
+            "trades": 32,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": 0.01721413968883212,
+            "max_drawdown": 0.0904797302387435,
+            "trades": 6,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5611204541402657,
+          "verdict": "FAILED",
+          "failures": [
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+15.838%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": true,
+              "observed": "+1.721%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "14.117pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "9.048% vs market 16.125% = 0.561x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "6",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "z_20_1.5",
+          "family": "zscore",
+          "params": {
+            "window": 20.0,
+            "entry_z": 1.5
+          },
+          "train": {
+            "total_return": 0.12876093475283118,
+            "max_drawdown": 0.11266789661975561,
+            "trades": 44,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.008843363138971761,
+            "max_drawdown": 0.08953001920247683,
+            "trades": 9,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.5552307119121904,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+12.876%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-0.884%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "13.760pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "8.953% vs market 16.125% = 0.555x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "9",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_50_200",
+          "family": "sma",
+          "params": {
+            "fast": 50.0,
+            "slow": 200.0
+          },
+          "train": {
+            "total_return": -0.08519744209513185,
+            "max_drawdown": 0.2219899291994145,
+            "trades": 7,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.013063018775624258,
+            "max_drawdown": 0.023272404593137237,
+            "trades": 1,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.14432649389846938,
+          "verdict": "FAILED",
+          "failures": [
+            "train_return_positive",
+            "validation_return_positive",
+            "validation_trade_count"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": false,
+              "observed": "-8.520%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.306%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-7.213pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": true,
+              "observed": "2.327% vs market 16.125% = 0.144x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": false,
+              "observed": "1",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_10_50",
+          "family": "sma",
+          "params": {
+            "fast": 10.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.0021416846120429155,
+            "max_drawdown": 0.20096572773947854,
+            "trades": 30,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.018926101644851555,
+            "max_drawdown": 0.10110876540339692,
+            "trades": 11,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.627037638275606,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+0.214%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-1.893%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "2.107pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "10.111% vs market 16.125% = 0.627x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "11",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_12_26",
+          "family": "ema",
+          "params": {
+            "fast": 12.0,
+            "slow": 26.0
+          },
+          "train": {
+            "total_return": 0.039217102346528955,
+            "max_drawdown": 0.18897043241177885,
+            "trades": 33,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.036748057167937095,
+            "max_drawdown": 0.15081417240155567,
+            "trades": 11,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.935291436937914,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+3.922%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-3.675%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "7.597pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.081% vs market 16.125% = 0.935x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "11",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_9_21",
+          "family": "ema",
+          "params": {
+            "fast": 9.0,
+            "slow": 21.0
+          },
+          "train": {
+            "total_return": 0.045397293557614835,
+            "max_drawdown": 0.16553990815824265,
+            "trades": 37,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.05356423252097216,
+            "max_drawdown": 0.1516373290226176,
+            "trades": 14,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.9403963374036876,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.540%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-5.356%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "9.896pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "15.164% vs market 16.125% = 0.940x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "14",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_26_60",
+          "family": "ema",
+          "params": {
+            "fast": 26.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.08043192173981453,
+            "max_drawdown": 0.1663826738365229,
+            "trades": 15,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.06279701001904936,
+            "max_drawdown": 0.13758094912234722,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8532240806739648,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+8.043%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-6.280%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "14.323pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "13.758% vs market 16.125% = 0.853x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_60",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 60.0
+          },
+          "train": {
+            "total_return": 0.048298964397525526,
+            "max_drawdown": 0.16892713417778266,
+            "trades": 18,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.06759697416823016,
+            "max_drawdown": 0.14199790102074797,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.8806163159139088,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+4.830%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-6.760%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "11.590pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "14.200% vs market 16.125% = 0.881x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "sma_20_100",
+          "family": "sma",
+          "params": {
+            "fast": 20.0,
+            "slow": 100.0
+          },
+          "train": {
+            "total_return": -0.1336640989092796,
+            "max_drawdown": 0.25980687330587215,
+            "trades": 16,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.07962498139894389,
+            "max_drawdown": 0.10897722809430413,
+            "trades": 5,
+            "label": "validation"
+          },
+          "relative_drawdown": 0.6758348146913356,
+          "verdict": "FAILED",
+          "failures": [
+            "train_return_positive",
+            "validation_return_positive",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": false,
+              "observed": "-13.366%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-7.962%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": true,
+              "observed": "-5.404pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "10.898% vs market 16.125% = 0.676x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "5",
+              "requirement": ">= 2"
+            }
+          ]
+        },
+        {
+          "name": "ema_20_50",
+          "family": "ema",
+          "params": {
+            "fast": 20.0,
+            "slow": 50.0
+          },
+          "train": {
+            "total_return": 0.0935776557372943,
+            "max_drawdown": 0.20625314657564348,
+            "trades": 17,
+            "label": "train"
+          },
+          "validation": {
+            "total_return": -0.09166003586488927,
+            "max_drawdown": 0.1708748073668483,
+            "trades": 7,
+            "label": "validation"
+          },
+          "relative_drawdown": 1.059699772068505,
+          "verdict": "FAILED",
+          "failures": [
+            "validation_return_positive",
+            "train_validation_gap",
+            "validation_drawdown_relative"
+          ],
+          "checks": [
+            {
+              "name": "train_return_positive",
+              "passed": true,
+              "observed": "+9.358%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "validation_return_positive",
+              "passed": false,
+              "observed": "-9.166%",
+              "requirement": "> +0.000%"
+            },
+            {
+              "name": "train_validation_gap",
+              "passed": false,
+              "observed": "18.524pp",
+              "requirement": "<= 2.0pp"
+            },
+            {
+              "name": "validation_drawdown_relative",
+              "passed": false,
+              "observed": "17.087% vs market 16.125% = 1.060x",
+              "requirement": "<= 0.50x the market's drawdown"
+            },
+            {
+              "name": "validation_trade_count",
+              "passed": true,
+              "observed": "7",
+              "requirement": ">= 2"
+            }
+          ]
+        }
+      ],
+      "holdout": null
+    }
+  }
+}

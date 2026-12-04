@@ -61,24 +61,30 @@ Net of all transaction costs.
 
 | Slice | Strategy | Buy & hold | Excess |
 | --- | --- | --- | --- |
-| train | +19.34% | **+60.54%** | **−41.19pp** |
-| validation | +9.997% | **+20.30%** | **−10.30pp** |
-| holdout | +2.74% | **+11.58%** | **−8.84pp** |
+| train | +23.09% | **+59.66%** | **−36.57pp** |
+| validation | +11.83% | **+20.39%** | **−8.56pp** |
+| holdout | +4.35% | **+13.09%** | **−8.74pp** |
 
 Drawdown: 23.7% / 9.7% / 5.7%. Trades: 17 / 5 / 4.
 Total transaction cost across the whole six years: **$0.054** — under six cents.
 
-### The other three
+### All five
 
-| Ticker | Holdout strategy | Holdout buy & hold | Excess |
-| --- | --- | --- | --- |
-| QQQ | −1.54% | +9.99% | −11.53pp |
-| SPY | +2.71% | +11.47% | −8.76pp |
-| DIA | −2.08% | +11.81% | −13.88pp |
+| Ticker | Holdout strategy | Holdout buy & hold | Excess | Validation drawdown vs market |
+| --- | --- | --- | --- | --- |
+| VOO | +4.35% | +13.09% | **−8.74pp** | 9.72% vs 18.69% = 0.52× |
+| SPY | +4.31% | +13.02% | **−8.71pp** | 9.70% vs 18.76% = 0.52× |
+| QQQ | +0.44% | +13.29% | **−12.85pp** | 12.32% vs 22.77% = 0.54× |
+| DIA | −0.75% | +12.79% | **−13.54pp** | 13.40% vs 15.95% = 0.84× |
+| SCHD | +16.29% | +35.63% | **−19.34pp** | 14.20% vs 16.13% = 0.88× |
 
 The strategy lost to buy-and-hold **on every instrument, on every slice**. This
 is not a one-off artefact of a bull market in a single ETF; it is the consistent
 behaviour of the rule set.
+
+SCHD deserves a note. The strategy returned +16.29% on the holdout, which reads
+like success until you see the ETF returned +35.63%. A dividend ETF in a strong
+year is a hard benchmark, and being in cash 30% of the time cost 19 points.
 
 ---
 
@@ -88,23 +94,89 @@ VOO, validation slice:
 
 | Check | Observed | Required | Result |
 | --- | --- | --- | --- |
-| train return positive | +19.34% | > 0 | **PASS** |
-| validation return positive | +9.997% | > 0 | **PASS** |
-| train–validation gap | 9.35pp | ≤ 2.0pp | **FAIL** |
-| validation max drawdown | 9.72% | ≤ 1.5% | **FAIL** |
+| train return positive | +23.09% | > 0 | **PASS** |
+| validation return positive | +11.83% | > 0 | **PASS** |
+| train–validation gap | 11.26pp | ≤ 2.0pp | **FAIL** |
+| validation drawdown (relative) | 9.72% vs market 18.69% = 0.520× | ≤ 0.50× | **FAIL** |
 | validation trades | 5 | ≥ 2 | **PASS** |
 
 Two failures, both informative:
 
-- **The 9.35pp gap** is the overfitting signature. The rule performed twice as
+- **The 11.26pp gap** is the overfitting signature. The rule performed twice as
   well in the period it was fitted to. That is what curve-fitting looks like
   when you measure it instead of hoping.
-- **The 9.7% drawdown** is the account-size problem. On $10 of capital, a 9.7%
-  peak-to-trough decline is not something position sizing can recover from. The
-  1.5% limit is strict on purpose: it reflects what this account can survive,
-  not what a textbook says is acceptable.
+- **The 0.520× drawdown** says the strategy fell almost as far as simply
+  holding the ETF — 52% of the market's decline — for less than the market's
+  return. It took most of the risk without most of the reward.
 
-SPY and DIA fail the same two checks. QQQ fails the drawdown check alone.
+All five instruments fail the same two checks. SCHD also fails the validation
+return check outright (−6.76%).
+
+### Why the drawdown check is a ratio and not 1.5%
+
+It used to be an absolute `≤ 1.5%`. That number was not invented here: it comes
+from a widely shared guide whose gate was calibrated on five-minute crypto bars
+spanning about two days. On daily equity bars over fourteen months it is
+unreachable — buy-and-hold itself drew down 16–23% over our validation window,
+so a 1.5% ceiling demanded a long-only strategy be 10.6× to 15.2× safer than the
+market it was trading.
+
+Every instrument failed it, which told us nothing about the strategies. The ratio
+asks the question that has an answer: *did the strategy take less risk than
+simply holding the asset?* It is not a loosening — all five still fail, and so do
+83 of 85 grid candidates.
+
+---
+
+## The grid: 85 candidates
+
+The single-strategy runs above test one rule. The grid searches 17 candidates
+across three families (SMA, EMA, z-score mean reversion) on all five ETFs.
+
+| | |
+| --- | --- |
+| Candidates evaluated | **85** |
+| Passed the gate | **2** |
+| Blocked | **83** |
+| Holdout accesses | **2** (only the passers earned one) |
+
+The two survivors, and what happened when they were finally allowed to see the
+holdout:
+
+| Ticker | Candidate | Validation | Holdout | Buy & hold | Excess |
+| --- | --- | --- | --- | --- | --- |
+| QQQ | SMA(10,50) | +24.72% | +2.86% | +13.29% | **−10.43pp** |
+| DIA | EMA(9,21) | +14.04% | +6.65% | +12.79% | **−6.14pp** |
+
+**Both lost to buy-and-hold.** This is the single most useful result in the
+file. It shows the gate is a filter, not a promise: passing means "not ruled
+out", and two candidates that cleared every check still underperformed doing
+nothing. A system that stopped at "2 passed!" and deployed would have lost money
+on both.
+
+It also shows why the grid matters. One strategy gives *"I tested a rule and it
+failed"*. The grid gives *"I searched 85 combinations, 2 survived validation, and
+both then lost to buy-and-hold"* — which is a far stronger statement, and one
+that could not have been made by accident.
+
+The most common blocking reasons across the grid:
+
+| Check | Blocked |
+| --- | --- |
+| train–validation gap | 74 of 85 |
+| relative drawdown | 61 of 85 |
+| validation return positive | 27 of 85 |
+| validation trade count | 5 of 85 |
+| train return positive | 3 of 85 |
+
+(Counts sum above 85 because a candidate fails every check it violates, not just
+the first. That is deliberate: seeing all four reasons at once is more useful
+than fixing one and discovering the next on a re-run.)
+
+The gap dominates, which is the expected shape: a grid is a search, and a search
+over many parameters finds combinations that fit the training period well. That
+is precisely the multiple-comparisons problem a single test hides and a grid
+exposes.
 
 ---
 
@@ -125,26 +197,41 @@ strategy is not.
 
 ## What would change this
 
-Not parameter tuning. The 20/60 windows are not a magic number that a different
-pair would fix — the failure mode is structural, and searching window pairs
-until one passes the gate on the validation slice is precisely the activity the
-locked holdout exists to detect.
+Not parameter tuning within these families. The grid already did that: 85
+combinations across SMA, EMA and z-score, and the two survivors lost to
+buy-and-hold anyway. Searching the same three families harder is precisely the
+activity the locked holdout exists to detect.
 
 What would be legitimate:
 
-1. **A different hypothesis**, stated before it is tested — not a search over
-   many hypotheses with the survivor reported.
-2. **More data.** 301 validation bars is thin. Twenty years would give a
-   validation slice that spans more than one market regime.
-3. **A lower trade frequency**, so costs and noise matter less relative to signal.
+1. **A different hypothesis, from a different source of information.** Every
+   family tested here reads only past prices. Price-only rules on a liquid ETF
+   are the most heavily arbitraged idea in finance, and the result is consistent
+   with that. Something genuinely new — a different data source, not a different
+   moving average — is the only honest way forward.
+2. **More data.** 301 validation bars is thin, and the six-year window is mostly
+   one bull market. Twenty years would span several regimes, including 2008 and
+   2022, where trend rules historically earn their keep.
+3. **Walk-forward instead of a single split.** Fit on one window, test on the
+   next, roll forward. It uses more of the data and makes overfitting harder to
+   hide, at the cost of a more complex harness.
 4. **Accepting the result.** For a passive ETF investor, buy-and-hold is
-   extremely hard to beat, and the evidence here says this rule does not.
+   extremely hard to beat, and the evidence here — 85 candidates, two survivors,
+   both beaten by doing nothing — says these rules do not.
 
 ## Honest framing for a reader of this repository
 
 The value of this project is not that it found a profitable strategy. It did not,
 and it says so. The value is that it built the apparatus that can tell the
-difference — a locked holdout, an enforced execution delay, three independent
-look-ahead attacks, a cost model shared with production, and a gate that fails
-loudly. Most trading projects skip all of that, which is why most trading
+difference — a locked holdout whose every reveal is recorded, an enforced
+execution delay, three independent look-ahead attacks, a cost model shared with
+production, a gate that fails loudly, and a rejection ledger that makes a repeat
+visible. Most trading projects skip all of that, which is why most trading
 projects look profitable.
+
+One limitation to state plainly: `Holdout` blocks a second reveal *within one
+process*, not across runs. `holdout_audit.jsonl` is what closes that gap, and it
+does so by recording rather than forbidding. The committed file has eight
+entries: five per-ticker runs, one chart artifact, and two grid survivors. Every
+one of them corresponds to an artefact in this repository, and a reader can check
+that claim against the timestamps.

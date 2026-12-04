@@ -87,8 +87,12 @@ Think of it as: **the AI is allowed to suggest, but a separate referee is the on
 | **SMA (moving average)** | The average price over the last N days, redrawn every day so it forms a line. The strategy uses SMA 20 and SMA 60; where they cross is where it buys and sells. |
 | **Holdout** | The final slice of history that is **never** used to build or tune a strategy. It gets looked at once, at the very end. If you peek more than once it stops being a test. |
 | **Backtest** | Running a strategy against past prices to see what it *would* have done. Always optimistic in ways that only honest measurement exposes. |
-| **Gate / signal-quality gate** | The five checks a strategy must pass before anyone may call it "validated". Failing is a complete answer, not a prompt to keep tuning. |
+| **Gate / signal-quality gate** | The five checks a strategy must pass before anyone may call it "validated". Failing is a complete answer, not a prompt to keep tuning. See §5.8. |
 | **Overfitting** | When a strategy memorises the past instead of learning something that repeats. Looks great in the backtest, fails in reality. The gap between training and validation results is the tell. |
+| **Drawdown** | How far the account fell from its highest point before recovering. "Peak to trough." A 10% drawdown means it was once worth 10% less than its best moment. It is the plainest measure of how painful the ride was. |
+| **Grid / candidate grid** | A list of many strategy variations tested together — 85 here. Testing many and reporting how many survived is a search; testing one is an anecdote. See §5.9. |
+| **Rejection list / ledger** | The written record of every strategy the gate blocked, with the exact reason and numbers. It exists so the same failed idea is not quietly tried again. See §5.10. |
+| **Excess return vs buy-and-hold** | The strategy's result minus what you would have got by simply buying the ETF and doing nothing. This is the number that matters. `+16%` sounds good until you learn that doing nothing returned `+35%`. |
 
 ---
 
@@ -281,6 +285,119 @@ With **$10**, one bad day on a single company can wipe out the experiment. A fun
 There is a second reason. The risk rules (20% maximum per trade, a $1 minimum) were **calibrated for funds**, not for things that swing 10% in an afternoon. Letting the system trade something volatile without re-tuning those rules would be the kind of helpful flexibility that one day empties the account.
 
 **If you want to widen the list**, that is a code change plus a re-tuning of the risk rules — not a setting. Chapter 18 explains why it is deliberately hard.
+
+### 5.8 The quality gate — five questions before anything may trade
+
+Before a strategy is allowed to trade, it has to answer five questions. All five
+must be "yes". This is not the same as the safety rules above: those stop a bad
+*order*. This stops a bad *idea* from ever placing orders in the first place.
+
+The strategy is tested on three separate stretches of history, in order:
+
+| Stretch | How much | What it is for |
+| --- | --- | --- |
+| **training** | first 60% | where a human is allowed to adjust things |
+| **validation** | next 20% | where the five questions are asked |
+| **holdout** | last 20% | opened **once**, and only if the five questions passed |
+
+The holdout is the important one. It is the part of history that was sealed off
+and never looked at while building or tuning the strategy. If a strategy does
+well on history it was allowed to see, that proves very little. If it does well
+on history it never saw, that means something.
+
+The five questions:
+
+| # | The question, in plain words |
+| --- | --- |
+| 1 | Did it make money on the part it was built on? |
+| 2 | Did it make money on the part it had not seen? |
+| 3 | Did it do much worse on the unseen part? (a big drop means memorising, not learning) |
+| 4 | Did it fall less than simply buying and holding? |
+| 5 | Did it trade at least twice? (one trade is a coincidence) |
+
+**Question 4 is the one that changed, and it is worth understanding.**
+
+It used to be an absolute number: *"the strategy may never fall more than 1.5%
+from its peak."* That sounds sensible. It is not, and here is why.
+
+Over the 14 months used for testing, **simply buying and holding the ETF fell
+between 16% and 23%** from its peak. That is normal for shares. So a rule saying
+"never fall more than 1.5%" was demanding the strategy be **ten to fifteen times
+calmer than the market it was trading**. A strategy that only ever buys and holds
+the same ETF cannot do that. It would have to sit in cash almost all the time,
+and then it would fail the money-making questions instead.
+
+So every single ETF failed that question — not because the strategies were
+terrible, but because the question was impossible to answer "yes".
+
+The question is now a **comparison**:
+
+> Did the strategy fall less than half as much as simply holding the ETF?
+
+Same idea, but it means the same thing whether you measure over days or years,
+and whether you look at shares or anything else. It asks what actually matters:
+*you took risk — were you paid for it?*
+
+**This was not a loosening to make something pass.** After the change, all five
+ETFs still fail it. A change that had let strategies through would have been the
+wrong change, and would have been rejected.
+
+### 5.9 The search — 85 strategies instead of one
+
+Earlier, the program tested **one** strategy: buy when a 20-day average rises
+above a 60-day average. That produces one honest sentence: *"I tried this rule
+and it did not work."*
+
+That sentence is weak. It is an anecdote. It says nothing about whether
+**anything** works — only that this one thing did not.
+
+So the program now searches **85 combinations**: 17 strategy variations across 5
+ETFs, in three different styles.
+
+| Style | Plain description |
+| --- | --- |
+| **trend following** (SMA) | buy when the recent average rises above the longer average |
+| **trend following, faster** (EMA) | the same, but reacting sooner to recent days |
+| **mean reversion** (z-score) | buy when the price has fallen unusually far below its own recent average |
+
+The claim becomes much stronger: *"I searched 85 combinations and 2 survived."*
+That is a search result, not an anecdote.
+
+It also exposes a danger that one test hides. **If you try many things, some will
+look good purely by luck.** Testing one strategy hides that. Testing 85 makes it
+visible, which is exactly why the gate exists.
+
+**The result, stated plainly:**
+
+- 85 combinations tested
+- **2 passed** all five questions
+- **Both then lost to simply doing nothing** when finally shown the sealed-off
+  holdout
+
+That last line is the most useful thing in this whole project. It shows the gate
+is a **filter, not a promise**. "Passed" means "not ruled out yet", not "will make
+money". A system that stopped at "2 passed!" and started trading would have lost
+money on both.
+
+### 5.10 The list of rejected ideas
+
+Every strategy the gate blocks is written down, with the reason and the numbers.
+The file is `services/backtest/rejections.jsonl` and it grows over time.
+
+Why keep a list of failures? Because the most common way to fool yourself in this
+work is to **try the same idea again in a slightly different form** and get
+excited by a result you already know is meaningless. The list makes that
+impossible to do by accident: the next run can say *"83 of these were already
+rejected, here they are, and here is why."*
+
+A useless version of this would store "strategy failed". That helps nobody. What
+is stored is specific: *which* ETF, *which* parameters, *which* question failed,
+and *the actual number*. That is something you can act on.
+
+There is a second file, `holdout_audit.jsonl`, that records every time the
+sealed-off holdout was opened. The program warns you if a particular ETF's
+holdout was already opened before. It does not forbid it — re-running after
+fixing a bug is legitimate — but it will not let a second look happen quietly.
 
 ---
 
@@ -658,6 +775,12 @@ No, deliberately. They live in a code file (`src/lib/config.ts`). Changing them 
 **Why did nothing happen this cycle?**
 Look at the log. Common, harmless answers: the AI said `HOLD` (`NO_OP`), the robot is halted, the market is closed (if that option is on), the AI's answer failed validation, or a risk rule refused it.
 
+**Why has it never traded at all?**
+Because no strategy has passed the quality gate yet, so `AGENT_EXPECTED_EDGE_PCT` is empty and the cost rule refuses every order. That is the correct state, not a fault. The most recent search tested **85 strategy variations across 5 ETFs**; 2 passed the gate, and both then lost to simply holding the ETF when finally shown the sealed-off holdout. Trading on them would have lost money. §5.8–§5.10 explain what the gate asks and how to read the result.
+
+**If a strategy passes the gate, will it make money?**
+No — passing means "not ruled out", not "proven". The two that passed in our own run both underperformed doing nothing afterwards. Passing earns a strategy a single look at the sealed-off history and, at most, a period of paper testing. It does not earn it capital.
+
 **Does closing my browser stop the robot?**
 No. The automatic schedule runs on the server. To stop it, use the Kill Switch. To stop it completely, also stop the server / pause the cron.
 
@@ -730,6 +853,20 @@ THE CHART
   ticker buttons = VOO SPY QQQ DIA SCHD (the only 5 allowed)
   range buttons  = 3M 6M 1A 3A Todo (default 1A; a bar is always one day)
   redraw it -> run run_backtest.py, then press refresh
+
+IS THE STRATEGY ANY GOOD? (five questions, all must be yes)
+  1 made money on the part it was built on?
+  2 made money on the part it had not seen?
+  3 did not do much worse on the unseen part?
+  4 fell less than HALF as much as just holding the ETF?
+  5 traded at least twice?
+  all yes -> still only "not ruled out". It has not been proven.
+
+  tested 85 variations -> 2 passed -> both still lost to doing nothing.
+  "passed" is the start of testing, not the end of it.
+
+  rejected ideas are written to rejections.jsonl with the exact reason.
+  every holdout reveal is written to holdout_audit.jsonl.
 
 BUTTONS
   Run one cycle now   = one immediate decision

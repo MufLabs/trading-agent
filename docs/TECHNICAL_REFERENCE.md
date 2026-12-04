@@ -249,7 +249,7 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 ### 3.7 `src/components/`
 
 - `ui/`: `Card.tsx`, `Badge.tsx`, `Button.tsx`
-- `dashboard/`: `Dashboard.tsx`, `StatusBanner.tsx`, `AccountSummary.tsx`, `PositionsTable.tsx`, `RationaleFeed.tsx`, `AdminSecretInput.tsx`, `KillSwitch.tsx`, `CycleTrigger.tsx`
+- `dashboard/`: `Dashboard.tsx`, `DemoCapitalControl.tsx`, `StatusBanner.tsx`, `AccountSummary.tsx`, `PositionsTable.tsx`, `RationaleFeed.tsx`, `AdminSecretInput.tsx`, `KillSwitch.tsx`, `CycleTrigger.tsx`
 - `chart/`: `CandleChart.tsx` (SVG candlestick + overlays), `BacktestChart.tsx` (fetch + empty/error states), `chart-geometry.ts` (pure scaling/geometry), `chart-geometry.test.ts` (28 tests)
 
 ### 3.8 `supabase/migrations/`
@@ -258,7 +258,24 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 
 ### 3.9 Tests
 
-`src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9).
+`src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**, `src/components/chart/chart-contract.test.ts`, `src/components/chart/chart-geometry.test.ts`. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9) and **`services/backtest/tests/`** (66 tests, §18.7).
+
+### 3.10 `services/backtest/`
+
+The measurement apparatus, in Python. Documented in full at **§18**.
+
+| File | Purpose |
+| --- | --- |
+| `split.py` | Chronological 60/20/20 split; one-shot locked holdout |
+| `strategy.py` | SMA crossover, event-driven engine, buy-and-hold return and drawdown |
+| `families.py` | SMA / EMA / z-score families and the 17-candidate grid |
+| `cost_model.py` | Python mirror of the TS cost model (parity-tested) |
+| `signal_quality.py` | The five-check gate, including the relative drawdown rule |
+| `holdout_ledger.py` | Persistent audit of every holdout reveal |
+| `run_backtest.py` | Single-strategy entry point |
+| `run_grid.py` | Grid-search entry point; writes `grid_result.json` + rejection ledger |
+| `RESULTS.md` | Current findings, stated plainly |
+| `LICENSING.md` | Why `vectorbt` is not vendored |
 
 ---
 
@@ -446,9 +463,9 @@ Types: `AgentStatus`, `LiquidationResultDto`, `CycleResponse`, `KillResponse`, `
 
 ### 5.5 `lib/supabase/read.ts` (server-only)
 
-- `DashboardData` — `{ configured, error, control, trades, snapshot, dryRun, marketHoursOnly, provider, maxAllocationPct, allowedEtfs }`
+- `DashboardData` — `{ configured, error, demoMode, demoCapitalUsd, control, trades, snapshot, dryRun, marketHoursOnly, provider, maxAllocationPct, allowedEtfs }`
 - `FEED_LIMIT = 50`
-- `loadDashboardData(): Promise<DashboardData>` — if public env vars are missing returns a SETUP state with an actionable message instead of throwing; otherwise uses the anon server client to fetch the singleton control row, the 50 newest `trades`, and the newest `portfolio_snapshots` row in parallel; validates everything with `parseRow`/`parseRows`; any read error becomes a safe, redacted `error` string. Deployment flags are read server-side so no secret reaches the browser.
+- `loadDashboardData(demoCapitalRaw?): Promise<DashboardData>` — if public env vars are missing returns a SETUP state with an actionable message instead of throwing; otherwise uses the anon server client to fetch the singleton control row, the 50 newest `trades`, and the newest `portfolio_snapshots` row in parallel; validates everything with `parseRow`/`parseRows`; any read error becomes a safe, redacted `error` string. Deployment flags are read server-side so no secret reaches the browser. In `DEMO_MODE` the optional `?capital=` value is parsed by `parseDemoCapital()` and scales the static fixture; in non-demo mode it is ignored.
 
 ---
 
@@ -671,7 +688,7 @@ Envelope: success `{ ok: true, data }`, failure `{ ok: false, error: { code, mes
 | `CORRUPT_BACKTEST_RESULT` | 500 | File exists but is not valid JSON. |
 | `STALE_BACKTEST_RESULT` | 409 | File predates candle export (no `candles` array). Failing loudly beats rendering an empty axis that reads as "the market was closed for six years". |
 
-`ChartPayload`: `ticker`, `period`, `params`, `slices{train,validation,holdout}` (explicit ISO date bounds), `trades{train,validation,holdout}` (each `{date, side, price_usd, shares, cost_usd}`), `moving_averages{fast,slow}` (sampled to ~400 points), `candles` (full, unsampled — see §9.2), `gate.passed`.
+`ChartPayload`: `ticker`, `period`, `params`, `slices{train,validation,holdout}` (explicit ISO date bounds), `trades{train,validation,holdout}` (each `{date, side, price_usd, shares, cost_usd}`), `moving_averages{fast,slow}` (sampled to ~400 points), `candles` (full, unsampled — see §9.2), `gate{verdict,failures,...}`. The wire keeps the harness's snake_case and `gate.verdict`; `toChartPayload()` in `chart-contract.ts` derives the boolean `gatePassed` from it (§11.4.0).
 
 ### 9.2 Why candles are not sampled but moving averages are
 
@@ -709,7 +726,7 @@ The Client Component subscribes to changes on `trades`, `portfolio_snapshots`, `
 | File | Detail |
 | --- | --- |
 | `app/layout.tsx` | `metadata` title/description + `robots: { index:false, follow:false, nocache:true }`; `viewport` dark `colorScheme`, `themeColor #0a0e14`; renders `<html lang="en">` with `bg-terminal-bg font-mono` |
-| `app/page.tsx` | Server Component, `export const dynamic = "force-dynamic"`; calls `loadDashboardData()` and renders `<Dashboard initial={data} />` |
+| `app/page.tsx` | Server Component, `export const dynamic = "force-dynamic"`; awaits `searchParams`, calls `loadDashboardData(params.capital)` and renders `<Dashboard initial={data} />` |
 | `app/globals.css` | Tailwind directives + terminal scrollbar/base styles |
 | `app/error.tsx` | Client error boundary; shows **only** `error.digest`, never the raw message; "retry" button |
 
@@ -725,7 +742,8 @@ The Client Component subscribes to changes on `trades`, `portfolio_snapshots`, `
 
 | Component | Props | Renders |
 | --- | --- | --- |
-| `Dashboard` | `initial: DashboardData` | Header badges (`paper`, `dry run`/`live paper`, `llm:` provider, `● live feed`/`○ polling`), refresh button, `StatusBanner`, `AccountSummary`, `RationaleFeed`, Control plane card, Hardcoded risk policy card, Cron card, footer. Owns the in-memory `adminSecret` and the realtime subscription |
+| `Dashboard` | `initial: DashboardData` | Header badges (`paper`, `dry run`/`live paper`, `llm:` provider, `● live feed`/`○ polling`), refresh button, `StatusBanner`, `DemoCapitalControl` (demo only), `AccountSummary`, `RationaleFeed`, Control plane card, Hardcoded risk policy card, Cron card, footer. Owns the in-memory `adminSecret` and the realtime subscription |
+| `DemoCapitalControl` | `capitalUsd`, `buyingPowerUsd`, `hardCapUsd` | Demo-only sandbox: number input + `$100`/`$1,000`/`$10,000` presets + Reset; validates and writes `?capital=` through `router.replace`, so the Server Component rescales every fixture row. Never rendered outside `DEMO_MODE` |
 | `StatusBanner` | `configured`, `error`, `control`, `dryRun` | Explicit callouts: setup/DB error, missing control row, `AGENT HALTED` with reason/time/liquidation status, `PARTIAL`/`FAILED` warning, `Agent ARMED`, DRY RUN warning or LIVE PAPER notice |
 | `AccountSummary` | `snapshot`, `maxAllocationPct` | Buying power, equity, hard cap, open-position count, `PositionsTable` |
 | `PositionsTable` | `positions` | Ticker / fractional qty / market value table, or "No open positions. The $10 account starts flat." |
@@ -1358,3 +1376,188 @@ There is intentionally **no fallback** to OpenAI, Ollama, mock, a local model or
 - Every analyst adds NIM token cost and latency. Start with `TAURIC_ANALYSTS=market,news`, `TAURIC_MAX_DEBATE_ROUNDS=1`, `TAURIC_MAX_RISK_ROUNDS=1`, `TAURIC_MAX_TOOL_ROUNDS=6`.
 - Runs are serialised **between** requests (process-global upstream config), but analyst agents still run **in parallel inside one run** on remote NIM GPUs. The local 6 GB GPU is never allocated.
 - TradingAgents is a **research framework**, not investment advice. Its output is non-deterministic; two runs on the same date can differ. The 20% cap and five-ETF whitelist are the only things that turn a suggestion into an order.
+
+---
+
+## 18. The backtest harness (Python, `services/backtest/`)
+
+This is the apparatus that decides whether the TypeScript trading system is
+allowed to trade at all. It is deliberately a separate process in a separate
+language: the thing that judges a strategy must not be the thing that runs it.
+
+### 18.1 Why it is separate
+
+The live system's job is to execute. The harness's job is to say *no*. If they
+shared code, a bug that made the live system optimistic would also make the
+measurement optimistic, and the disagreement that catches such a bug would
+disappear. The only thing they share is the **cost model**, and that sharing is
+enforced by a parity test (§18.7).
+
+### 18.2 `split.py` — the 60/20/20 chronological split
+
+| Slice | Share | Purpose |
+| --- | --- | --- |
+| train | 60% | where a human may tune |
+| validation | 20% | where the gate decides |
+| holdout | 20% | evaluated once, only if the gate passes |
+
+Split **by time, never at random**. A random split on price data puts tomorrow
+in the training set and yesterday in the test set, which lets a rule learn from
+the future and reports a return nobody could earn.
+
+`Holdout.reveal(reason)` returns the rows and increments an internal counter;
+a second call raises `HoldoutAlreadyUsedError`. The reason string is stored in
+`holdout_audit` inside the result JSON, so the artefact records *why* the
+holdout was opened, not just that it was.
+
+**Limitation, stated plainly:** the counter is per-process. Restarting the
+script gives a fresh one. `holdout_ledger.py` (§18.6) closes that gap by
+recording every reveal to disk rather than forbidding repeats.
+
+### 18.3 `strategy.py` — the engine
+
+`run_backtest(frame, params, *, starting_cash_usd, shift=1, signal=None)`
+
+The timing contract, enforced two independent ways:
+
+```
+signal at bar t   -> uses ONLY bars <= t
+trade executes at -> the NEXT bar's open (t+1)
+```
+
+1. The signal function never receives future rows — they are not passed to it.
+2. Execution is shifted by `shift` bars (default 1).
+
+`signal=` lets a caller supply its own position series. This exists so every
+strategy family goes through the **same** execution and cost code. A second
+backtest loop written for a new family would drift from this one and quietly
+make one family look better than another.
+
+Costs are charged through `estimate_cost()`, the Python mirror of the
+TypeScript model R5 uses in production, so the backtest pays exactly what the
+live system would.
+
+`buy_and_hold(frame)` returns the reference return; `buy_and_hold_drawdown(frame)`
+returns the reference drawdown. Both are needed: the first decides whether the
+strategy earned its complexity, the second whether it earned its risk.
+
+### 18.4 `families.py` — three strategy families
+
+| Family | Rule | Character |
+| --- | --- | --- |
+| `sma` | long when SMA(fast) > SMA(slow) | trend following |
+| `ema` | same on exponential averages | trend following, reacts sooner |
+| `zscore` | long when z-score of price vs its rolling mean < −entry | mean reversion |
+
+They are different in character on purpose. Three variants of one idea would
+inflate the candidate count without widening the search — looking thorough while
+staying narrow.
+
+`build_grid()` returns **17** candidates: 4 SMA pairs, 4 EMA pairs, 9 z-score
+combinations. Every family is backward-looking by construction (`rolling`
+windows end at the current row; the z-score state machine reads only the current
+z). Warm-up periods return `NaN`, never `0.0` — a zero would look like a
+deliberate "be in cash" decision and the engine would charge a trade for
+entering a position the strategy had not decided on.
+
+Window sizes are capped so the slow window stays near a tenth of the training
+slice. A 200-day average over 903 bars is fitted to about four independent
+observations, which is not a test.
+
+### 18.5 `signal_quality.py` — the gate
+
+All five checks are evaluated on the **validation** slice; none short-circuits,
+so every failure is reported at once.
+
+| # | Check | Requirement |
+| --- | --- | --- |
+| 1 | `train_return_positive` | `> 0` |
+| 2 | `validation_return_positive` | `> 0` |
+| 3 | `train_validation_gap` | `train − validation <= 2pp` |
+| 4 | `validation_drawdown_relative` | `strategy DD / buy-and-hold DD <= 0.50` |
+| 5 | `validation_trade_count` | `>= 2` |
+
+Check 4 is **relative**, and the reasoning is worth recording because the
+absolute version was wrong in a way that looked reasonable.
+
+It was originally `validation_max_drawdown <= 1.5%`, taken from a widely shared
+public guide whose gate was calibrated on 560 five-minute crypto bars spanning
+about 2.3 days. Applied here — daily equity bars over 14 months — it is
+unreachable: buy-and-hold itself drew down 16–23% over our validation window, so
+a 1.5% ceiling demanded a long-only strategy be **10.6× to 15.2× safer than the
+market it was trading**. Every instrument failed it, and the failure said nothing
+about the strategies.
+
+The ratio asks the question that has an answer: *did the strategy take less risk
+than simply holding the asset?* This is **not** a loosening. Measured on our own
+data it still rejects all five ETFs in single-strategy runs (0.52×–0.88×) and 61
+of 85 grid candidates. A change that had produced approvals would have been the
+wrong change.
+
+`evaluate_signal_quality(train, validation, *, buy_hold_drawdown)` — the keyword
+is required to judge risk. Omitting it **fails the gate closed** rather than
+skipping the check: "I could not measure the risk" must never read as "the risk
+was fine".
+
+`relative_drawdown(strategy_dd, buy_hold_dd)` edge cases:
+
+| Case | Returns | Why |
+| --- | --- | --- |
+| `buy_hold_dd is None` | `None` → gate fails | no reference, no verdict |
+| `buy_hold_dd <= 0`, strategy also flat | `0.0` | neither took risk |
+| `buy_hold_dd <= 0`, strategy drew down | `inf` | added risk with no market decline to justify it |
+
+`measured_edge_pct()` and `per_trade_edge_pct()` both return `None` unless the
+gate passed. Only a validated strategy may declare any edge at all, and the
+per-trade figure is what R5 compares against `requiredEdgePct` — using the total
+would overstate the edge by the trade count.
+
+### 18.6 `run_grid.py`, `holdout_ledger.py` — the search and its records
+
+`run_grid.py` evaluates all 17 candidates on each ticker, on train and validation
+only, and reports *"of N, M survived"*.
+
+The difference from a single run is the claim. One strategy gives *"I tested a
+rule and it failed"* — an anecdote. A grid gives *"I searched 85 combinations and
+2 survived"* — a search result. It also exposes what a single test hides: with
+many candidates, some look good by luck.
+
+**The holdout is never read while searching.** A candidate must pass the gate
+before its ticker's holdout is opened, and then only once. When nothing passes,
+the holdout is not opened at all and the run says so explicitly.
+
+Two append-only records:
+
+| File | Contents | Purpose |
+| --- | --- | --- |
+| `rejections.jsonl` | ticker, name, family, params, failed checks, observed values, metrics | so a later run can report "these were already rejected" instead of repeating them |
+| `holdout_audit.jsonl` | timestamp, ticker, candidate, reason, result | makes a repeat holdout reveal **visible**; the run prints a warning if a ticker was opened before |
+
+Neither blocks anything. Re-running after fixing a bug is legitimate; what must
+not happen is a second look happening quietly. The same principle as the rest of
+the project: not "trust me", but "here is the record, check it".
+
+### 18.7 Verification
+
+| Suite | Count | Covers |
+| --- | --- | --- |
+| `tests/test_signal_quality.py` | 30 | each check in isolation, boundaries, relative-drawdown edge cases, fail-closed on a missing reference |
+| `tests/test_no_lookahead.py` | — | three attacks, including a planted `center=True` leak that must be detected |
+| `tests/test_split.py` | — | slice sizes, chronological order, second reveal raises |
+| `tests/test_cost_model_parity.py` | — | Python and TypeScript cost models agree to the micro-dollar, including rounding ties where banker's and half-up rounding differ |
+
+Total: **66 tests**.
+
+### 18.8 Reading the output honestly
+
+The number that matters is **excess return versus buy-and-hold**, not the
+strategy's own return. `+16.29%` sounds like success until you see the ETF
+returned `+35.63%`.
+
+Current state: 85 grid candidates, 2 passed validation, and **both then lost to
+buy-and-hold on the holdout** (−10.43pp and −6.14pp). That is the single most
+useful result in the repository, because it shows the gate is a filter and not a
+promise. A system that stopped at "2 passed!" and deployed would have lost money
+on both.
+
+See `services/backtest/RESULTS.md` for the full numbers.

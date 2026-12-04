@@ -35,13 +35,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from cost_model import MIN_EDGE_TO_COST_RATIO, estimate_cost  # noqa: E402
+from holdout_ledger import record_reveal  # noqa: E402
 from signal_quality import (  # noqa: E402
     SliceMetrics,
     evaluate_signal_quality,
     per_trade_edge_pct,
 )
 from split import split  # noqa: E402
-from strategy import StrategyParams, buy_and_hold, run_backtest  # noqa: E402
+from strategy import StrategyParams, buy_and_hold, buy_and_hold_drawdown, run_backtest  # noqa: E402
 
 CACHE_DIR = HERE / "data"
 
@@ -201,8 +202,16 @@ def main() -> int:
     train_result = run_backtest(data_split.train, params, starting_cash_usd=args.cash)
     val_result = run_backtest(data_split.validation, params, starting_cash_usd=args.cash)
 
+    # The risk check is relative to simply holding the ETF, so the gate needs
+    # that reference. Measured on the SAME validation window as the strategy:
+    # comparing a 14-month strategy drawdown against a 6-year market drawdown
+    # would flatter the strategy for no reason.
+    bh_dd_val = buy_and_hold_drawdown(data_split.validation)
+
     report = evaluate_signal_quality(
-        train_result.metrics("train"), val_result.metrics("validation")
+        train_result.metrics("train"),
+        val_result.metrics("validation"),
+        buy_hold_drawdown=bh_dd_val,
     )
 
     def show(name: str, r) -> None:
@@ -236,6 +245,21 @@ def main() -> int:
     holdout_rows = holdout.reveal(reason="final single evaluation reported in backtest_result.json")
     test_result = run_backtest(holdout_rows, params, starting_cash_usd=args.cash)
     bh_test = buy_and_hold(holdout_rows)
+    # Record the reveal outside this process. `Holdout` only prevents a second
+    # use within one run; without this line, re-running the script would quietly
+    # look at the holdout again and the "single evaluation" claim would be false.
+    record_reveal(
+        HERE / "holdout_audit.jsonl",
+        ticker=args.ticker,
+        candidate=f"sma_{args.fast}_{args.slow}",
+        reason=f"run_backtest: final evaluation written to {Path(args.out).name}",
+        result={
+            "return": test_result.net_return,
+            "max_drawdown": test_result.max_drawdown,
+            "trades": test_result.trades,
+            "buy_hold_return": bh_test,
+        },
+    )
     show("holdout", test_result)
     print(f"{'buy & hold':<12} {bh_test * 100:+7.3f}% holdout")
     print(f"{'excess':<12} {(test_result.net_return - bh_test) * 100:+.2f}pp vs holding the ETF")
@@ -291,6 +315,12 @@ def main() -> int:
             "train": buy_and_hold(data_split.train),
             "validation": buy_and_hold(data_split.validation),
             "holdout": buy_and_hold(holdout_rows),
+            # Drawdown of the reference position, not just its return. The
+            # gate's risk check is a ratio against this number, so it has to be
+            # in the artefact for the verdict to be reproducible.
+            "train_max_drawdown": buy_and_hold_drawdown(data_split.train),
+            "validation_max_drawdown": bh_dd_val,
+            "holdout_max_drawdown": buy_and_hold_drawdown(holdout_rows),
         },
         "gate": report.as_dict(),
         "declared_edge_per_trade": edge,

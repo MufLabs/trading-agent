@@ -187,6 +187,7 @@ def run_backtest(
     *,
     starting_cash_usd: float = 10.0,
     shift: int = 1,
+    signal: pd.Series | None = None,
 ) -> BacktestResult:
     """
     Event-driven, long-only backtest with real transaction costs.
@@ -195,6 +196,12 @@ def run_backtest(
     stay at 1 in production use. The no-look-ahead test passes `shift=0` to show
     that acting on the same close produces an impossible result -- if it did
     not, the cost of latency would be zero and the strategy would be fantasy.
+
+    `signal` lets a caller supply its own target-position series (1.0 long,
+    0.0 cash, NaN warm-up) instead of the built-in SMA rule. The grid runner
+    uses this so every strategy family goes through the SAME execution and cost
+    code -- a second backtest loop would drift from this one and quietly make
+    one family look better than another.
 
     Costs are charged through the shared `estimate_cost` model, so the backtest
     pays exactly what R5 would charge in production.
@@ -209,8 +216,16 @@ def run_backtest(
     # the signal. Using the same bar's close would be the leak described above.
     exec_price = frame["open"].astype(float) if "open" in frame.columns else close
 
-    signal = moving_average_signal(close, params)
-    signal = signal.shift(shift)
+    if signal is None:
+        raw_signal = moving_average_signal(close, params)
+    else:
+        if len(signal) != len(close):
+            raise ValueError(
+                f"signal length {len(signal)} does not match frame length {len(close)}"
+            )
+        raw_signal = signal.astype(float)
+
+    signal = raw_signal.shift(shift)
 
     cash = float(starting_cash_usd)
     shares = 0.0
@@ -317,3 +332,22 @@ def buy_and_hold(frame: pd.DataFrame, starting_cash_usd: float = 10.0) -> float:
     if len(close) < 2 or close.iloc[0] <= 0:
         return 0.0
     return float(close.iloc[-1] / close.iloc[0] - 1.0)
+
+
+def buy_and_hold_drawdown(frame: pd.DataFrame) -> float:
+    """
+    Maximum drawdown of simply holding the asset, as a positive fraction.
+
+    This is the reference the gate's risk check is measured against. Holding a
+    constant number of shares means the equity curve is proportional to price,
+    so the drawdown of the price series IS the drawdown of the position -- no
+    separate equity simulation is needed, and none is invented here.
+
+    Returning 0.0 for a series that never falls is correct and is handled by the
+    gate, which treats "market never fell but strategy did" as an automatic
+    failure rather than a division by zero.
+    """
+    close = frame["close"].astype(float)
+    if len(close) == 0:
+        return 0.0
+    return _max_drawdown(close)
