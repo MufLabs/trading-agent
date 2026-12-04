@@ -1,3 +1,5 @@
+import { MAX_ALLOCATION_PCT } from "./config";
+import { DEFAULT_DEMO_CAPITAL_USD } from "./demo-params";
 import type {
   AgentControlRow,
   PortfolioSnapshotRow,
@@ -11,6 +13,11 @@ import type {
  * understandable history without a Supabase project, an Alpaca account, or an
  * LLM key. Every row is `dry_run = true` and the snapshot source is
  * `simulated`, so nothing here can be mistaken for a real fill.
+ *
+ * `capitalUsd` scales the whole fixture from a visitor-supplied equity. It is
+ * PRESENTATION ONLY: no broker, database or risk decision runs on this path.
+ * The scaling keeps the account arithmetic true at every size — cash plus
+ * positions equals equity, and every cap is 20% of the buying power shown.
  *
  * The data is intentionally varied: a submitted BUY, a HOLD, a whitelist
  * rejection, a cost-gate rejection, a kill-switch cancellation, and an invalid
@@ -26,13 +33,73 @@ function uuid(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
+function cents(value: number): number {
+  return Math.round(value * 100);
+}
+
+function dollars(valueInCents: number): number {
+  return valueInCents / 100;
+}
+
+/** Six decimals are enough for fractional ETF quantities up to $1M equity. */
+function quantity(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+/** Sub-cent costs are stored as raw USD, not as cents. */
+function scaledCost(baseUsd: number, factor: number): number {
+  return Math.round(baseUsd * factor * 1_000_000) / 1_000_000;
+}
+
+const BASE_EQUITY_USD = DEFAULT_DEMO_CAPITAL_USD;
+const FULL_CAP_BUY_USD = 1.3;
+const GME_PROPOSAL_USD = 9;
+
+/**
+ * The closes the chart actually plots (2026-11-30). Quantities are derived
+ * from them so `qty x price` equals the value shown in the positions panel.
+ */
+const REFERENCE_PRICE: Readonly<Record<string, number>> = {
+  VOO: 672.84,
+  QQQ: 658.15,
+  SCHD: 35.44,
+  SPY: 732.92,
+  DIA: 507.43,
+};
+
+const BASE_POSITIONS = [
+  { ticker: "VOO", marketValueUsd: 2.12 },
+  { ticker: "QQQ", marketValueUsd: 1.5 },
+] as const;
+
 export interface DemoData {
   readonly control: AgentControlRow;
   readonly trades: readonly TradeRow[];
   readonly snapshot: PortfolioSnapshotRow;
 }
 
-export function createDemoData(now: Date = new Date()): DemoData {
+export function createDemoData(
+  now: Date = new Date(),
+  capitalUsd: number = DEFAULT_DEMO_CAPITAL_USD,
+): DemoData {
+  const factor = capitalUsd / BASE_EQUITY_USD;
+  const equityCents = cents(capitalUsd);
+  const positionCents = BASE_POSITIONS.map((position) =>
+    cents(position.marketValueUsd * factor),
+  );
+  // Derive cash as the remainder so equity == cash + positions to the cent.
+  const buyingPowerCents =
+    equityCents - positionCents.reduce((sum, value) => sum + value, 0);
+  const capCents = Math.floor(buyingPowerCents * MAX_ALLOCATION_PCT);
+  const buyingPowerUsd = dollars(buyingPowerCents);
+  const capUsd = dollars(capCents);
+
+  const scaleAmount = (baseUsd: number): number => dollars(cents(baseUsd * factor));
+  const amount = (baseUsd: number): number =>
+    baseUsd === FULL_CAP_BUY_USD ? capUsd : scaleAmount(baseUsd);
+  const cost = (baseUsd: number): number => scaledCost(baseUsd, factor);
+  const fmt = (value: number): string => `$${value.toFixed(2)}`;
+
   const control: AgentControlRow = {
     id: 1,
     halted: false,
@@ -52,10 +119,10 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-008",
       action: "BUY",
       ticker: "SCHD",
-      amount_usd: 1.0,
-      notional_usd: 1.0,
-      cap_usd_at_decision: 1.3,
-      round_trip_cost_usd: 0.0006,
+      amount_usd: scaleAmount(1),
+      notional_usd: scaleAmount(1),
+      cap_usd_at_decision: capUsd,
+      round_trip_cost_usd: cost(0.0006),
       round_trip_cost_pct: 0.0006,
       expected_edge_pct: 0.0012,
       rationale:
@@ -106,9 +173,9 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-006",
       action: "BUY",
       ticker: "SPY",
-      amount_usd: 2.0,
-      notional_usd: 0.0,
-      cap_usd_at_decision: 1.3,
+      amount_usd: amount(2),
+      notional_usd: 0,
+      cap_usd_at_decision: capUsd,
       round_trip_cost_usd: null,
       round_trip_cost_pct: null,
       expected_edge_pct: null,
@@ -134,10 +201,10 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-005",
       action: "SELL",
       ticker: "VOO",
-      amount_usd: 1.5,
-      notional_usd: 1.5,
-      cap_usd_at_decision: 1.3,
-      round_trip_cost_usd: 0.0009,
+      amount_usd: amount(1.5),
+      notional_usd: amount(1.5),
+      cap_usd_at_decision: capUsd,
+      round_trip_cost_usd: cost(0.0009),
       round_trip_cost_pct: 0.0006,
       expected_edge_pct: null,
       rationale:
@@ -160,9 +227,9 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-004",
       action: "BUY",
       ticker: "QQQ",
-      amount_usd: 2.0,
-      notional_usd: 0.0,
-      cap_usd_at_decision: 1.3,
+      amount_usd: amount(2),
+      notional_usd: 0,
+      cap_usd_at_decision: capUsd,
       round_trip_cost_usd: null,
       round_trip_cost_pct: null,
       expected_edge_pct: null,
@@ -171,7 +238,7 @@ export function createDemoData(now: Date = new Date()): DemoData {
       status: "CANCELLED",
       stage: "RISK",
       rejection_reasons: [
-        "R5: round-trip cost is $0.0012 (0.060% of notional) but no measured expected edge was supplied; refusing to assume an edge that would justify it.",
+        `R5: round-trip cost is ${fmt(cost(0.0012))} (0.060% of notional) but no measured expected edge was supplied; refusing to assume an edge that would justify it.`,
       ],
       model_provider: "tauric-tradingagents",
       model_name: "meta/llama-3.3-70b-instruct",
@@ -188,9 +255,9 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-003",
       action: "BUY",
       ticker: "GME",
-      amount_usd: 9.0,
-      notional_usd: 0.0,
-      cap_usd_at_decision: 1.3,
+      amount_usd: amount(GME_PROPOSAL_USD),
+      notional_usd: 0,
+      cap_usd_at_decision: capUsd,
       round_trip_cost_usd: null,
       round_trip_cost_pct: null,
       expected_edge_pct: null,
@@ -199,7 +266,9 @@ export function createDemoData(now: Date = new Date()): DemoData {
       stage: "RISK",
       rejection_reasons: [
         'R1 whitelist: "GME" is not one of VOO, QQQ, SCHD, DIA, SPY. Rejected to prevent penny-stock / unapproved-instrument exposure.',
-        "R2 concentration: $9.00 exceeds 20% of $6.50 buying power (hard cap $1.30).",
+        `R2 concentration: ${fmt(amount(GME_PROPOSAL_USD))} exceeds ` +
+          `${(MAX_ALLOCATION_PCT * 100).toFixed(0)}% of ${fmt(buyingPowerUsd)} ` +
+          `buying power (hard cap ${fmt(capUsd)}).`,
       ],
       model_provider: "openai",
       model_name: "gpt-4o-mini",
@@ -216,9 +285,9 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-002",
       action: "HOLD",
       ticker: "VOO",
-      amount_usd: 0.0,
-      notional_usd: 0.0,
-      cap_usd_at_decision: 1.3,
+      amount_usd: 0,
+      notional_usd: 0,
+      cap_usd_at_decision: capUsd,
       round_trip_cost_usd: null,
       round_trip_cost_pct: null,
       expected_edge_pct: null,
@@ -244,10 +313,10 @@ export function createDemoData(now: Date = new Date()): DemoData {
       cycle_id: "demo-cycle-001",
       action: "BUY",
       ticker: "VOO",
-      amount_usd: 1.3,
-      notional_usd: 1.3,
-      cap_usd_at_decision: 1.3,
-      round_trip_cost_usd: 0.0012,
+      amount_usd: capUsd,
+      notional_usd: capUsd,
+      cap_usd_at_decision: capUsd,
+      round_trip_cost_usd: cost(0.0012),
       round_trip_cost_pct: 0.0006,
       expected_edge_pct: null,
       rationale:
@@ -270,16 +339,18 @@ export function createDemoData(now: Date = new Date()): DemoData {
   const snapshot: PortfolioSnapshotRow = {
     id: 1,
     as_of: iso(now, 7),
-    buying_power_usd: 6.5,
-    equity_usd: 10.12,
+    buying_power_usd: buyingPowerUsd,
+    equity_usd: dollars(equityCents),
     currency: "USD",
-    positions: [
-      // Quantities are derived from the closes the chart actually plots
-      // (VOO 672.84, QQQ 658.15 on 2026-11-30), so qty x price equals the value
-      // shown and a reader cannot catch the panel contradicting the chart.
-      { ticker: "VOO", quantity: 0.003151, marketValueUsd: 2.12 },
-      { ticker: "QQQ", quantity: 0.002279, marketValueUsd: 1.5 },
-    ],
+    positions: BASE_POSITIONS.map((position, index) => {
+      const valueUsd = dollars(positionCents[index] ?? 0);
+      const priceUsd = REFERENCE_PRICE[position.ticker] ?? 1;
+      return {
+        ticker: position.ticker,
+        quantity: quantity(valueUsd / priceUsd),
+        marketValueUsd: valueUsd,
+      };
+    }),
     source: "simulated",
     cycle_id: "demo-snapshot-001",
     created_at: iso(now, 7),

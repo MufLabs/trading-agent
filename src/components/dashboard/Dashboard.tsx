@@ -15,6 +15,7 @@ import { AccountSummary } from "./AccountSummary";
 import { AdminSecretInput } from "./AdminSecretInput";
 import { BacktestChart } from "../chart/BacktestChart";
 import { CycleTrigger } from "./CycleTrigger";
+import { DemoCapitalControl } from "./DemoCapitalControl";
 import { KillSwitch } from "./KillSwitch";
 import { RationaleFeed } from "./RationaleFeed";
 import { StatusBanner } from "./StatusBanner";
@@ -119,6 +120,17 @@ export function Dashboard({ initial }: DashboardProps): ReactNode {
         control={initial.control}
         dryRun={initial.dryRun}
       />
+
+      {initial.demoMode && (
+        <DemoCapitalControl
+          key={initial.demoCapitalUsd}
+          capitalUsd={initial.demoCapitalUsd}
+          buyingPowerUsd={initial.snapshot?.buying_power_usd ?? 0}
+          hardCapUsd={
+            (initial.snapshot?.buying_power_usd ?? 0) * initial.maxAllocationPct
+          }
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">

@@ -2,6 +2,10 @@ import "server-only";
 
 import { ALLOWED_ETFS, MAX_ALLOCATION_PCT } from "../config";
 import { createDemoData } from "../demo-data";
+import {
+  DEFAULT_DEMO_CAPITAL_USD,
+  parseDemoCapital,
+} from "../demo-params";
 import { safeErrorMessage } from "../errors";
 import { createServerSupabaseClient } from "./server";
 import {
@@ -30,6 +34,8 @@ export interface DashboardData {
    * control plane is read-only. No Supabase project or broker account is used.
    */
   readonly demoMode: boolean;
+  /** Visitor-supplied fictional equity, validated and cent-rounded. */
+  readonly demoCapitalUsd: number;
   readonly control: AgentControlRow | null;
   readonly trades: readonly TradeRow[];
   readonly snapshot: PortfolioSnapshotRow | null;
@@ -53,6 +59,7 @@ const EMPTY: DashboardData = {
   configured: false,
   error: null,
   demoMode: false,
+  demoCapitalUsd: DEFAULT_DEMO_CAPITAL_USD,
   control: null,
   trades: [],
   snapshot: null,
@@ -63,17 +70,22 @@ const EMPTY: DashboardData = {
 
 export const FEED_LIMIT = 50;
 
-export async function loadDashboardData(): Promise<DashboardData> {
+export async function loadDashboardData(
+  demoCapitalRaw?: string | string[] | undefined,
+): Promise<DashboardData> {
+  const demoCapitalUsd = parseDemoCapital(demoCapitalRaw);
   // Zero-credential demo: render a complete, read-only console from static
   // rows. It never touches Supabase, Alpaca or an LLM. Every row is dry_run.
+  // The capital query parameter changes the fictional balances only.
   if (process.env.DEMO_MODE === "true") {
-    const demo = createDemoData();
+    const demo = createDemoData(new Date(), demoCapitalUsd);
     return {
       ...EMPTY,
       ...deploymentFlags(),
       configured: true,
       error: null,
       demoMode: true,
+      demoCapitalUsd,
       provider: "demo",
       control: demo.control,
       trades: demo.trades,

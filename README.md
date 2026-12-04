@@ -162,6 +162,13 @@ Open <http://localhost:3000>. The dashboard renders eight sample decision cycles
 invalid LLM output) from static, dry-run-only rows. The control plane is
 disabled, because there is no account to control.
 
+The **Demo sandbox** field at the top lets a visitor type a different fictional
+equity (or click `$100`, `$1,000`, `$10,000`). Buying power, the 20% hard cap,
+positions, all eight decisions and even the rejection text rescale to that
+amount. It is presentation only: the same URL with `?capital=1000` renders the
+same fixture, and no broker, database, LLM or risk rule is touched. Valid
+values are `$10.12`–`$1,000,000`; invalid input falls back to the default.
+
 ### Full paper-trading setup
 
 ### Prerequisites

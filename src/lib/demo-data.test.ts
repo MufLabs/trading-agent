@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_DEMO_CAPITAL_USD,
+  MAX_DEMO_CAPITAL_USD,
+  parseDemoCapital,
+} from "./demo-params";
 import { createDemoData } from "./demo-data";
 import {
   AgentControlRowSchema,
@@ -113,5 +118,71 @@ describe("demo data", () => {
       expect(reasons).toContain(`20% of $${demo.snapshot.buying_power_usd.toFixed(2)}`);
       expect(reasons).toContain(`hard cap $${(gme?.cap_usd_at_decision ?? 0).toFixed(2)}`);
     });
+  });
+
+  /**
+   * A visitor can type any capital into the demo. The fixture must still tell
+   * the truth: its own numbers, its own cap and its own rejection reasons must
+   * agree, or the interactive demo destroys the credibility the static one had.
+   */
+  describe("visitor-supplied capital", () => {
+    const cents = (value: number): number => Math.round(value * 100);
+    const scaled = createDemoData(now, 1000);
+
+    it("uses the requested equity without breaking cash + positions", () => {
+      expect(scaled.snapshot.equity_usd).toBe(1000);
+      const positions = scaled.snapshot.positions.reduce(
+        (sum, position) => sum + cents(position.marketValueUsd),
+        0,
+      );
+      expect(cents(scaled.snapshot.buying_power_usd) + positions).toBe(100_000);
+    });
+
+    it("keeps every cap and sample order coherent at the new size", () => {
+      const expectedCap = Math.floor(cents(scaled.snapshot.buying_power_usd) * 0.2);
+      for (const trade of scaled.trades) {
+        if (trade.cap_usd_at_decision === null) continue;
+        expect(cents(trade.cap_usd_at_decision), trade.cycle_id).toBe(expectedCap);
+        // The 20% cap bounds buys; sells are bounded by the covered lot (R4).
+        if (trade.action === "BUY") {
+          expect(cents(trade.notional_usd ?? 0), trade.cycle_id).toBeLessThanOrEqual(
+            expectedCap,
+          );
+        }
+      }
+      // The approved rows must stay above the $1 dust floor after scaling down.
+      const approved = createDemoData(now, DEFAULT_DEMO_CAPITAL_USD).trades.filter(
+        (trade) => trade.status === "APPROVED" || trade.status === "SUBMITTED",
+      );
+      expect(approved.every((trade) => (trade.notional_usd ?? 0) >= 1)).toBe(true);
+    });
+
+    it("quotes the visitor's buying power and cap in the rejection text", () => {
+      const gme = scaled.trades.find((trade) => trade.ticker === "GME");
+      const reasons = gme?.rejection_reasons.join(" ") ?? "";
+      expect(reasons).toContain(
+        `20% of $${scaled.snapshot.buying_power_usd.toFixed(2)}`,
+      );
+      expect(reasons).toContain(
+        `hard cap $${(gme?.cap_usd_at_decision ?? 0).toFixed(2)}`,
+      );
+    });
+  });
+});
+
+describe("parseDemoCapital", () => {
+  it("falls back to the canonical demo for missing or hostile input", () => {
+    expect(parseDemoCapital(undefined)).toBe(DEFAULT_DEMO_CAPITAL_USD);
+    expect(parseDemoCapital(["1000"])).toBe(DEFAULT_DEMO_CAPITAL_USD);
+    expect(parseDemoCapital("not-a-number")).toBe(DEFAULT_DEMO_CAPITAL_USD);
+    expect(parseDemoCapital("0")).toBe(DEFAULT_DEMO_CAPITAL_USD);
+    expect(parseDemoCapital(String(MAX_DEMO_CAPITAL_USD + 1))).toBe(
+      DEFAULT_DEMO_CAPITAL_USD,
+    );
+  });
+
+  it("accepts a valid amount and rounds it to cents", () => {
+    expect(parseDemoCapital("1000.556")).toBe(1000.56);
+    expect(parseDemoCapital("25000")).toBe(25000);
   });
 });

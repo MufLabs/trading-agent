@@ -15,7 +15,14 @@ import { loadDashboardData } from "../lib/supabase/read";
  */
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage(): Promise<ReactNode> {
-  const data = await loadDashboardData();
+export default async function DashboardPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<ReactNode> {
+  // `?capital=` is read server-side and validated before it reaches the demo
+  // fixture. In non-demo mode loadDashboardData ignores it entirely.
+  const params = await searchParams;
+  const data = await loadDashboardData(params.capital);
   return <Dashboard initial={data} />;
 }
