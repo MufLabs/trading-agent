@@ -125,6 +125,20 @@ function toTradePatch(event: AuditEvent): Patch | null {
     case "PORTFOLIO_SNAPSHOT":
       return null;
 
+    // R6 drawdown halts are cycle-level events, not trades. They patch the feed
+    // row with the reason so the dashboard shows WHY the agent stopped, and
+    // deliberately set no status: the RISK_REJECTED that follows owns the
+    // terminal state, and a halt event must not race it to the row.
+    case "DRAWDOWN_HALT_ENGAGED":
+    case "DRAWDOWN_HALT_NOT_PERSISTED": {
+      const reason = readString(d, "reason");
+      const cause = readString(d, "cause");
+      return {
+        stage: event.kind,
+        rejection_reasons: [reason, cause].filter((value): value is string => value !== null),
+      };
+    }
+
     default: {
       const exhaustive: never = event.kind;
       throw new Error(`Unhandled audit kind: ${String(exhaustive)}`);

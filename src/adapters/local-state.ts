@@ -36,6 +36,10 @@ export class StaticAccountState implements AccountStateProvider {
       currency: "USD",
       buyingPowerUsd: this.startingCapitalUsd,
       equityUsd: this.startingCapitalUsd,
+      // No history in a rehearsal, so the first observation is the peak. That
+      // is what a real provider does on a fresh account, and it keeps R6 clear
+      // instead of blocking the CLI on a number it could never have.
+      peakEquityUsd: this.startingCapitalUsd,
       positions: [],
     };
   }

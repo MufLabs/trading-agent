@@ -37,6 +37,20 @@ export interface AccountSnapshot {
    * model, which could otherwise pick a price that makes its own costs vanish.
    */
   readonly priceUsdByTicker?: Readonly<Record<string, number>> | undefined;
+  /**
+   * Highest equity ever recorded for this account, for R6.
+   *
+   * The provider owns this number, not the model and not the worker: it is the
+   * one value that turns a point-in-time balance into a loss measurement. A
+   * provider with no history yet must return the CURRENT equity, because the
+   * first observation is the high-water mark by definition.
+   *
+   * Optional in the type so that adapters which never reach the drawdown guard
+   * (the execution-boundary re-check, fixtures) do not have to invent a number.
+   * Where it matters -- the worker -- a missing value is a hard rejection, so
+   * omitting it can never be mistaken for "no drawdown".
+   */
+  readonly peakEquityUsd?: number | undefined;
 }
 
 /** Only this sanitised context is sent to the model. */
@@ -79,6 +93,16 @@ export interface ReasoningClient {
 export interface ControlPlane {
   /** Kill switch. Checked at cycle start, before risk and immediately pre-order. */
   isHalted(): Promise<boolean>;
+  /**
+   * Engage the persistent kill switch, with a reason a human will read later.
+   *
+   * Optional because a read-only or in-memory control plane (tests, local runs)
+   * has nothing to persist. When it is absent the worker still refuses the
+   * order; it simply cannot make the halt survive the process. Production wires
+   * a real implementation, and the absence of one is visible in the audit trail
+   * as an unpersisted halt rather than a silent pass.
+   */
+  halt?(reason: string): Promise<void>;
 }
 
 export type AuditKind =
@@ -91,6 +115,8 @@ export type AuditKind =
   | "DECISION_ACCEPTED"
   | "PORTFOLIO_SNAPSHOT"
   | "RISK_REJECTED"
+  | "DRAWDOWN_HALT_ENGAGED"
+  | "DRAWDOWN_HALT_NOT_PERSISTED"
   | "NO_OP"
   | "ORDER_APPROVED"
   | "ORDER_SUBMITTED";

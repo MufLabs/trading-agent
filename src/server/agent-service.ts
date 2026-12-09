@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createAlpacaPaperAdapter } from "../adapters/alpaca-sdk";
 import type { AlpacaPaperAdapter } from "../adapters/alpaca-paper";
 import { SupabaseAuditSink } from "../adapters/supabase-audit";
+import { PeakEquityAccountState } from "../adapters/peak-equity";
 import {
   SupabaseControlPlane,
   disengageKillSwitch,
@@ -130,7 +131,11 @@ export async function runProductionCycle(): Promise<CycleResponse> {
 
   const result = await runTradingCycle({
     reasoning: createReasoningClient(env),
-    accountState: alpaca,
+    // Wrapped, not replaced: the adapter reports the broker's truth, the
+    // decorator adds the high-water mark R6 needs. Without the wrap the guard
+    // cannot measure a drawdown and refuses every order -- which is the correct
+    // failure, and the reason this line is load-bearing rather than cosmetic.
+    accountState: new PeakEquityAccountState(alpaca, admin),
     control: new SupabaseControlPlane(admin),
     broker: alpaca,
     audit,

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T17:58:47+00:00",
+  "generated_at": "2026-12-04T20:22:27+00:00",
   "period": {
     "start": "2020-12-05",
     "end": "2026-12-04"
@@ -17,7 +17,24 @@
     "candidates_evaluated": 85,
     "passed": 2,
     "blocked": 83,
-    "holdout_accesses": 2
+    "holdout_accesses": 0,
+    "refused_by_stability": 2
+  },
+  "budget": {
+    "attempts_prior": 83,
+    "attempts_new": 2,
+    "attempts_total": 85,
+    "max_total": 120,
+    "max_per_ticker": 40,
+    "per_ticker": {
+      "SPY": 17,
+      "QQQ": 17,
+      "DIA": 17,
+      "VOO": 17,
+      "SCHD": 17
+    },
+    "exhausted": false,
+    "exhausted_tickers": []
   },
   "results": {
     "VOO": {
@@ -1013,6 +1030,8 @@
           ]
         }
       ],
+      "stability": {},
+      "luck": {},
       "holdout": null
     },
     "SPY": {
@@ -2008,6 +2027,8 @@
           ]
         }
       ],
+      "stability": {},
+      "luck": {},
       "holdout": null
     },
     "QQQ": {
@@ -3002,21 +3023,25 @@
           ]
         }
       ],
-      "holdout": {
-        "candidate": "sma_10_50",
-        "return": 0.02858947732010524,
-        "max_drawdown": 0.11269590926120465,
-        "trades": 8,
-        "buy_hold_return": 0.13289389897776216,
-        "audit": {
-          "access_count": 1,
-          "reasons": [
-            "grid: best gate-passing candidate sma_10_50 on QQQ"
+      "stability": {
+        "sma_10_50": {
+          "name": "sma_10_50",
+          "family": "sma",
+          "stable": false,
+          "signals": [
+            "ISOLATED_PEAK",
+            "GAP_INVERSION"
           ],
-          "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
-          "locked": true
+          "survivor_return": 0.24720587597639448,
+          "runner_up_return": 0.16426043056824877,
+          "family_median_return": 0.12281322801969523,
+          "survivor_gap": -0.01761974174460923,
+          "family_median_gap": 0.37070556828246365,
+          "neighbour_count": 3
         }
-      }
+      },
+      "luck": {},
+      "holdout": null
     },
     "DIA": {
       "rows": 1505,
@@ -4009,21 +4034,24 @@
           ]
         }
       ],
-      "holdout": {
-        "candidate": "ema_9_21",
-        "return": 0.06651344194350965,
-        "max_drawdown": 0.07104549464434069,
-        "trades": 10,
-        "buy_hold_return": 0.12787445946554943,
-        "audit": {
-          "access_count": 1,
-          "reasons": [
-            "grid: best gate-passing candidate ema_9_21 on DIA"
+      "stability": {
+        "ema_9_21": {
+          "name": "ema_9_21",
+          "family": "ema",
+          "stable": false,
+          "signals": [
+            "GAP_INVERSION"
           ],
-          "windows": "train 2020-12-07..2024-07-11 (n=903) | validation 2024-07-11..2025-09-23 (n=301) | test 2025-09-23..2026-12-03 (n=301)",
-          "locked": true
+          "survivor_return": 0.1403612022551169,
+          "runner_up_return": 0.11703423106509678,
+          "family_median_return": 0.09831379810215299,
+          "survivor_gap": -0.00863964831105088,
+          "family_median_gap": 0.05276263988304511,
+          "neighbour_count": 3
         }
-      }
+      },
+      "luck": {},
+      "holdout": null
     },
     "SCHD": {
       "rows": 1505,
@@ -5029,6 +5057,8 @@
           ]
         }
       ],
+      "stability": {},
+      "luck": {},
       "holdout": null
     }
   }

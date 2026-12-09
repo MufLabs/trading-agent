@@ -51,7 +51,7 @@ Confirmed product variables:
     Input : untrusted decision + FRESH trusted AccountSnapshot + halted flag
     Output: APPROVED (BrokerOrder) | NO_OP | REJECTED
     Hard  : R0 fail-closed, R1 whitelist, R2 20% cap, R3 $1 floor, R4 covered SELL,
-            R5 must pay for its own transaction costs
+            R5 must pay for its own transaction costs, R6 drawdown halt
                           |
                           |  BrokerOrder (ticker typed WhitelistedTicker)
                           v
@@ -168,6 +168,8 @@ Risk rules in `evaluateRisk()`:
 
 All violations are collected into a reason list so the audit feed shows every breach, not just the first.
 
+**R6 lives outside `evaluateRisk()`.** It is a rule over a *time series* (equity versus its high-water mark), while `evaluateRisk()` is deliberately pure over a *point in time*. The worker evaluates it separately, on a fresh snapshot, immediately before risk — see §2.2.
+
 **Integer-cent money:** `notionalToCents()` floors untrusted LLM dollars; `usdToCents()` rounds trusted account values; `allocationCapCents()` computes the cap with integer cents. This prevents float bypass such as `$2.0000000000000004` and prevents the model from rounding up past the cap. The execution adapter rejects any notional that is not cent-granular.
 
 **Compile-time whitelist:** `BrokerOrder.ticker` is typed `WhitelistedTicker` (a union of the five literals). TypeScript makes it an error to construct an order without passing through `isWhitelistedTicker()`. The whitelist is therefore enforced statically and at runtime; `assertBrokerOrderShape()` also catches callers that used `as` to bypass the type system.
@@ -203,6 +205,32 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 
 **Verified by mutation:** the guard was tested by reintroducing the bug (dropping `expectedEdgePct` from the adapter's `assertFreshRiskBudget()` re-check) and confirming the test fails. During that work a real fail-open was found in the test harness itself: a default parameter `expectedEdgePct = 0.05` silently absorbed an explicit `undefined`, so the "no measured edge" test **passed when it should have failed**. Node's behaviour was verified (`f(undefined) → 5`), the harness restructured, and the test now genuinely exercises the rejection path.
 
+### 2.2 R6 — automatic drawdown halt
+
+The kill switch is manual: a human has to notice the loss and press it. That is a fine control for someone watching a dashboard and a poor one for an agent running unattended on a schedule. R6 closes that gap.
+
+`src/lib/drawdown-guard.ts` — `evaluateDrawdown({ equityUsd, peakEquityUsd })`:
+
+| Case | Verdict |
+| --- | --- |
+| `drawdown = (peak − equity) / peak >= 10%` | `TRIPPED` |
+| below 10% | `OK` with the measured depth |
+| `equityUsd` non-finite or negative | `UNMEASURABLE` |
+| `peakEquityUsd` missing, non-finite or `<= 0` | `UNMEASURABLE` |
+| `equity > peak` (stale peak) | `OK`, drawdown `0`, peak normalised up to equity |
+
+**Why it is not inside `evaluateRisk()`.** Every other rule asks about one point in time; R6 asks about a series. Teaching the risk middleware to remember a peak would make it stateful, and a stateful risk function is one whose verdict depends on history the caller cannot see. As a separate pure function the history-dependent input is explicit in the signature instead of hidden in a closure.
+
+**Where the peak comes from.** `src/adapters/peak-equity.ts` decorates the account-state provider and reads `MAX(equity_usd)` from `portfolio_snapshots` rows with `source = 'alpaca-paper'` — the same value the audit sink writes on every real cycle — so the high-water mark maintains itself as a side effect of normal operation. Demo (`simulated`) and operator (`manual`) rows are excluded: they describe a different account and must not define the live account's loss. No new table, and the Alpaca adapter stays a broker client instead of reaching into our database. With no real history the current equity **is** the peak, so a fresh account starts at zero drawdown rather than being unable to trade.
+
+**Fail-closed, and why that specific direction matters.** A failed peak read throws, and a missing peak yields `UNMEASURABLE`, which the worker treats as a refusal. The tempting fallback — assume the account is at its high — would report a zero drawdown on every cycle and approve trades through any loss. That is the one bug that makes the guard worse than useless.
+
+**It halts, it does not liquidate.** `SupabaseControlPlane.halt()` sets `halted = true` with a reason and deliberately leaves `liquidation_status` alone, unlike `engageKillSwitch()`. A drawdown breach means "stop adding risk", not "sell everything at the bottom". There is **no automatic resume**: clearing it is a human act, which is the entire point.
+
+**A `HOLD` is not blocked by it.** Refusing to do nothing would be absurd, so a HOLD still returns `NO_OP` — but the halt is engaged anyway, because the breach is the event that matters, not the decision that happened to be pending.
+
+**Events:** `DRAWDOWN_HALT_ENGAGED` or `DRAWDOWN_HALT_NOT_PERSISTED`. The second exists because an in-memory control plane has no `halt()`; the order is still refused, and the audit trail says the refusal could not be made durable rather than implying it was.
+
 ---
 
 ## 3. Complete repository map
@@ -228,11 +256,11 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 
 ### 3.2 `src/lib/` — pure domain, helpers, contracts
 
-`config.ts`, `money.ts`, `errors.ts`, `async.ts`, `decision-schema.ts`, `risk-middleware.ts`, `ports.ts`, `env.ts`, `api-contract.ts`, `http.ts`, `auth.ts`, `client-api.ts`, `format.ts`, `supabase/{schema,admin,server,browser,read}.ts`.
+`config.ts`, `money.ts`, `errors.ts`, `async.ts`, `decision-schema.ts`, `risk-middleware.ts`, **`drawdown-guard.ts` (R6)**, **`loss-class.ts`**, `ports.ts`, `env.ts`, `api-contract.ts`, `http.ts`, `auth.ts`, `client-api.ts`, `format.ts`, `supabase/{schema,admin,server,browser,read}.ts`.
 
 ### 3.3 `src/adapters/` — replaceable technology
 
-`llm-openai.ts`, `llm-mock.ts`, **`llm-tauric.ts` (Step 3)**, `alpaca-simulated.ts`, `local-state.ts`, `alpaca-paper.ts`, `alpaca-sdk.ts`, `supabase-control.ts`, `supabase-audit.ts`, plus `alpaca-paper.test.ts` and **`llm-tauric.test.ts`**.
+`llm-openai.ts`, `llm-mock.ts`, **`llm-tauric.ts` (Step 3)**, `alpaca-simulated.ts`, `local-state.ts`, `alpaca-paper.ts`, `alpaca-sdk.ts`, `supabase-control.ts`, `supabase-audit.ts`, **`peak-equity.ts` (decorator supplying R6's high-water mark)**, plus `alpaca-paper.test.ts`, **`llm-tauric.test.ts`** and **`peak-equity.test.ts`**.
 
 ### 3.4 `src/worker/` — orchestration
 
@@ -258,7 +286,9 @@ The model lives in `src/lib/cost-model.ts` as a pure function, `estimateCost()`,
 
 ### 3.9 Tests
 
-`src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**, `src/components/chart/chart-contract.test.ts`, `src/components/chart/chart-geometry.test.ts`. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9) and **`services/backtest/tests/`** (66 tests, §18.7).
+`src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, **`src/lib/drawdown-guard.test.ts`**, **`src/lib/loss-class.test.ts`**, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**, **`src/adapters/peak-equity.test.ts`**, `src/components/chart/chart-contract.test.ts`, `src/components/chart/chart-geometry.test.ts`. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9) and **`services/backtest/tests/`** (93 tests, §18.10).
+
+TypeScript total: **166 tests**.
 
 ### 3.10 `services/backtest/`
 
@@ -270,6 +300,9 @@ The measurement apparatus, in Python. Documented in full at **§18**.
 | `strategy.py` | SMA crossover, event-driven engine, buy-and-hold return and drawdown |
 | `families.py` | SMA / EMA / z-score families and the 17-candidate grid |
 | `cost_model.py` | Python mirror of the TS cost model (parity-tested) |
+| `stability.py` | Neighbourhood stability: refuses isolated parameter points (§18.7) |
+| `luck_test.py` | Random-timing baseline against the same engine and costs (§18.8) |
+| `budget.py` | Declared search budget, counted as distinct hypotheses (§18.9) |
 | `signal_quality.py` | The five-check gate, including the relative drawdown rule |
 | `holdout_ledger.py` | Persistent audit of every holdout reveal |
 | `run_backtest.py` | Single-strategy entry point |
@@ -1537,27 +1570,123 @@ Neither blocks anything. Re-running after fixing a bug is legitimate; what must
 not happen is a second look happening quietly. The same principle as the rest of
 the project: not "trust me", but "here is the record, check it".
 
-### 18.7 Verification
+### 18.7 `stability.py` — neighbourhood stability
+
+`assess_stability(survivor, family_rows) -> StabilityVerdict`
+
+The gate can be passed by luck: with 17 candidates per ticker, the one that
+passes is the one that happened to look best. Stability asks a different
+question — *does the result survive a small change to its own parameters?* If the
+behaviour is real, the neighbours degrade smoothly. If the point fitted this
+slice, the survivor sits alone at the top.
+
+Three signals; failing **any one** refuses the candidate:
+
+| Signal | Fires when | Why that is suspicious |
+| --- | --- | --- |
+| `ISOLATED_PEAK` | survivor is the family max and the runner-up is more than 25% below | a real effect does not fall off a cliff one parameter step away |
+| `FAMILY_LOSES` | survivor profits while the family's median return is `<= 0` | one lucky member of a losing idea |
+| `GAP_INVERSION` | survivor's train−validation gap is negative while the family's median gap is more than 1pp higher | validation beating train, alone, among neighbours that degrade |
+
+Plus a precondition: fewer than two neighbours yields `NO_NEIGHBOURS` and a
+refusal. "I could not check" must never read as "it is fine".
+
+These are heuristics and the module says so — there is no p-value here and none
+is implied, because three neighbours have no sampling distribution to appeal to.
+Each threshold is a named constant with its reason in the docstring.
+
+**It runs before the holdout, and that is the point.** In the round after it was
+added, it refused both gate-passers, each by a different signal, and the holdout
+was never opened. In the round before, those same two candidates were taken to
+the holdout and both lost to buy-and-hold (−10.43pp and −6.14pp). The check would
+have saved the one-shot resource, and the audit file still holds the evidence
+that it was spent.
+
+### 18.8 `luck_test.py` — the random-timing baseline
+
+`random_entry_baseline(frame, observed, *, runs=400, seed=...) -> LuckResult`
+
+The gate cannot answer "is this different from chance". This builds the chance
+case: it takes the candidate's **own** trade count and **own** exposure, places
+those trades at random times, runs them through the **same** engine with the
+**same** costs, and reports where the candidate lands in that distribution.
+
+Holding everything fixed except timing is the whole design. A baseline that also
+traded more often, or paid less, or sat in the market longer, would confound the
+thing it is meant to isolate.
+
+| Field | Meaning |
+| --- | --- |
+| `p_value` | `(1 + #{random >= observed}) / (1 + runs)` — add-one, because 400 runs cannot support `p = 0` |
+| `percentile` | fraction of random runs the candidate beat |
+| `underpowered` | `entries < 20`; five round trips cannot separate skill from timing |
+
+The seed is fixed so the number is reproducible: a p-value that moves on every
+run is noise wearing a number.
+
+**Its honesty is structural, not decorative.** With five trades it has almost no
+power, so it reports `UNDERPOWERED` and the grid runner does **not** block on it.
+Only a powered test that finds nothing may refuse a candidate — otherwise "I
+cannot tell" would be laundered into "it failed".
+
+**It has not yet run on a real survivor**, because nothing has cleared stability
+to reach it. It is covered by nine unit tests; its current value is that it is
+wired in and will fire automatically when something gets that far.
+
+### 18.9 `budget.py` — the declared search budget
+
+`assess_budget(ledger, planned=[(ticker, name), ...]) -> BudgetStatus`
+
+A search that never stops cannot produce evidence: try enough parameter sets and
+one clears any fixed threshold. Declaring the budget **before** the search fixes
+the interpretation in advance — "85 combinations, 2 survived" is arguable, "some
+combinations, here is the good one" is not.
+
+| Limit | Value |
+| --- | --- |
+| Distinct hypotheses, total | 120 |
+| Distinct hypotheses, per ticker | 40 |
+
+**Counted as distinct `(ticker, candidate)` pairs, not ledger rows.** Re-testing a
+rejected candidate after a bug fix does not consume budget, because it is the
+same hypothesis and does not widen the search. Counting rows would make the
+budget a function of how often the script was run, which punishes exactly the
+behaviour the project wants.
+
+**Exceeding it does not stop the run and does not change a verdict.** It changes
+what the run may claim: a pass found after the budget is spent is the survivor of
+an over-searched space, and the runner prints that in capitals.
+
+### 18.10 Verification
 
 | Suite | Count | Covers |
 | --- | --- | --- |
 | `tests/test_signal_quality.py` | 30 | each check in isolation, boundaries, relative-drawdown edge cases, fail-closed on a missing reference |
+| `tests/test_stability.py` | 11 | each signal alone, the 25% boundary, missing neighbours, survivor passed inside its own family |
+| `tests/test_luck_test.py` | 9 | reproducibility by seed, matched exposure, underpowered flag, rejected inputs |
+| `tests/test_budget.py` | 7 | duplicates collapse, case normalisation, both limits, serialisation |
 | `tests/test_no_lookahead.py` | — | three attacks, including a planted `center=True` leak that must be detected |
 | `tests/test_split.py` | — | slice sizes, chronological order, second reveal raises |
 | `tests/test_cost_model_parity.py` | — | Python and TypeScript cost models agree to the micro-dollar, including rounding ties where banker's and half-up rounding differ |
 
-Total: **66 tests**.
+Total: **93 tests**.
 
-### 18.8 Reading the output honestly
+### 18.11 Reading the output honestly
 
 The number that matters is **excess return versus buy-and-hold**, not the
 strategy's own return. `+16.29%` sounds like success until you see the ETF
 returned `+35.63%`.
 
-Current state: 85 grid candidates, 2 passed validation, and **both then lost to
-buy-and-hold on the holdout** (−10.43pp and −6.14pp). That is the single most
-useful result in the repository, because it shows the gate is a filter and not a
-promise. A system that stopped at "2 passed!" and deployed would have lost money
-on both.
+Current state: 85 grid candidates, **2 cleared the gate, 0 reached the holdout**,
+because both were refused by the stability check first. The round before that
+filter existed, those same two were revealed and **both lost to buy-and-hold**
+(−10.43pp and −6.14pp).
 
-See `services/backtest/RESULTS.md` for the full numbers.
+That pair of facts is the most useful result in the repository. The gate is a
+filter, not a promise: a system that stopped at "2 passed!" and deployed would
+have lost money on both — and a filter placed before the expensive test caught
+them for free.
+
+See `services/backtest/RESULTS.md` for the full numbers, and
+`docs/ESCALERA_PAPEL_A_REAL.md` for the conditions that would have to hold before
+any of this is allowed near capital.

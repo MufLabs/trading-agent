@@ -50,11 +50,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from budget import MAX_ATTEMPTS_PER_TICKER, MAX_ATTEMPTS_TOTAL, assess_budget  # noqa: E402
 from families import CandidateSpec, build_grid  # noqa: E402
 from holdout_ledger import previous_reveals, record_reveal  # noqa: E402
+from luck_test import random_entry_baseline  # noqa: E402
 from run_backtest import load_prices  # noqa: E402
 from signal_quality import evaluate_signal_quality  # noqa: E402
 from split import split  # noqa: E402
+from stability import assess_stability  # noqa: E402
 from strategy import buy_and_hold, buy_and_hold_drawdown, run_backtest  # noqa: E402
 
 LEDGER_PATH = HERE / "rejections.jsonl"
@@ -181,6 +184,19 @@ def main() -> int:
         detail = ", ".join(f"{t} x{n}" for t, n in sorted(prior_reveals.items()))
         print(f"holdout     : ALREADY REVEALED in earlier runs ({detail})")
         print("              This run's holdout numbers are therefore NOT a first look.")
+
+    # The budget is declared before the search, not after it. Its purpose is to
+    # fix the interpretation of a pass in advance; see budget.py.
+    planned = [(ticker, candidate.name) for ticker in tickers for candidate in grid]
+    budget = assess_budget(ledger, planned=planned)
+    print(
+        f"budget      : {budget.attempts_prior} distinct hypotheses tried so far "
+        f"(limit {MAX_ATTEMPTS_TOTAL} total, {MAX_ATTEMPTS_PER_TICKER}/ticker)"
+    )
+    print(
+        f"              this run adds {budget.attempts_new} new, "
+        f"reaching {budget.attempts_total}"
+    )
     print()
 
     run_stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -266,12 +282,72 @@ def main() -> int:
             top = sorted(failure_counts.items(), key=lambda kv: -kv[1])
             print(f"  top block : " + ", ".join(f"{n} ({c}/{len(results)})" for n, c in top[:3]))
 
+        # --- pre-holdout filters --------------------------------------------
+        # The holdout is the one resource that cannot be spent twice. Anything
+        # that can be checked without it must be checked BEFORE it, which is the
+        # whole reason stability and the luck test sit here and not afterwards.
+        flat = [
+            {
+                "name": r["candidate"].name,
+                "family": r["candidate"].family,
+                "train_return": r["train_result"].net_return,
+                "validation_return": r["val_result"].net_return,
+            }
+            for r in results
+        ]
+        stability_by_name: dict[str, dict] = {}
+        luck_by_name: dict[str, dict] = {}
+        eligible: list[dict] = []
+
+        if passed:
+            print("  stability :")
+            for r in passed:
+                row = next(f for f in flat if f["name"] == r["candidate"].name)
+                verdict = assess_stability(row, flat)
+                stability_by_name[r["candidate"].name] = verdict.to_dict()
+                print(f"    {verdict.describe()}")
+                if verdict.stable:
+                    eligible.append(r)
+
+            refused = [r for r in passed if r not in eligible]
+            if refused and not eligible:
+                print(
+                    "  stability : every survivor is an isolated point -- refusing all "
+                    "of them before the holdout is spent"
+                )
+
+            print("  luck test :")
+            for r in eligible:
+                luck = random_entry_baseline(
+                    data_split.validation,
+                    r["val_result"],
+                    starting_cash_usd=args.cash,
+                )
+                luck_by_name[r["candidate"].name] = luck.to_dict()
+                print(f"    {r['candidate'].name:<14} {luck.describe()}")
+
+            # A powered test that finds nothing is a reason not to spend the
+            # holdout. An underpowered one is not: "I cannot tell" must not be
+            # laundered into "it failed".
+            blocked_by_luck = [
+                r
+                for r in eligible
+                if luck_by_name[r["candidate"].name]["significant"] is False
+                and not luck_by_name[r["candidate"].name]["underpowered"]
+            ]
+            if blocked_by_luck:
+                print(
+                    f"  luck test : {len(blocked_by_luck)} survivor(s) indistinguishable "
+                    "from chance with adequate power -- not spending the holdout"
+                )
+            eligible = [r for r in eligible if r not in blocked_by_luck]
+
         # --- holdout: only for a candidate that earned it, at most once ------
         holdout_block = None
-        if passed:
-            best = max(passed, key=lambda r: r["val_result"].net_return)
+        if eligible:
+            best = max(eligible, key=lambda r: r["val_result"].net_return)
             rows = holdout.reveal(
-                reason=f"grid: best gate-passing candidate {best['candidate'].name} on {ticker}"
+                reason=f"grid: best candidate clearing gate + stability + luck ({best['candidate'].name}) on {ticker}"
             )
             holdout_accesses += 1
             hold_result = run_backtest(
@@ -291,7 +367,7 @@ def main() -> int:
                 HOLDOUT_AUDIT_PATH,
                 ticker=ticker,
                 candidate=best["candidate"].name,
-                reason="grid: best gate-passing candidate",
+                reason="grid: cleared gate + stability + luck",
                 result={
                     "return": hold_result.net_return,
                     "max_drawdown": hold_result.max_drawdown,
@@ -309,6 +385,9 @@ def main() -> int:
                     f"  WARNING   : {ticker}'s holdout had already been revealed "
                     f"{prior_reveals[ticker]}x -- this is not a clean out-of-sample result"
                 )
+        elif passed:
+            print("  holdout   : NOT OPENED -- survivors existed but none cleared the "
+                  "pre-holdout filters")
         else:
             print("  holdout   : NOT OPENED -- nothing earned it")
         print()
@@ -342,6 +421,8 @@ def main() -> int:
                 }
                 for r in results
             ],
+            "stability": stability_by_name,
+            "luck": luck_by_name,
             "holdout": holdout_block,
         }
 
@@ -357,7 +438,14 @@ def main() -> int:
             "passed": total_passed,
             "blocked": len(grid) * len(tickers) - total_passed,
             "holdout_accesses": holdout_accesses,
+            "refused_by_stability": sum(
+                1
+                for t in per_ticker.values()
+                for v in t.get("stability", {}).values()
+                if not v.get("stable", True)
+            ),
         },
+        "budget": budget.to_dict(),
         "results": per_ticker,
     }
     out = Path(args.out)
@@ -373,11 +461,22 @@ def main() -> int:
     print(f"passed the gate      : {total_passed}")
     print(f"blocked              : {len(grid) * len(tickers) - total_passed}")
     print(f"holdout accesses     : {holdout_accesses}")
+    print(f"search budget        : {budget.describe()}")
     print()
+    if budget.exhausted:
+        print("BUDGET EXHAUSTED. Any candidate that passes from here on is a survivor of")
+        print("an over-searched space, and a pass is not evidence. The gate verdict is")
+        print("unchanged -- what changes is what this run is allowed to claim.")
+        print()
     if total_passed == 0:
         print("No candidate passed. That is a complete and useful answer: it says the")
         print("search was performed and nothing in it survived, not that one idea failed.")
         print("Nothing may be declared as having an edge, and the holdout stays closed.")
+    elif holdout_accesses == 0:
+        print(f"{total_passed} candidate(s) cleared the gate but none survived the pre-holdout")
+        print("filters (stability, then luck). The holdout was NOT spent on any of them.")
+        print("That is the filters doing their job: clearing five thresholds is not evidence,")
+        print("and finding that out before the one-shot test is the point of having them.")
     else:
         print(f"{total_passed} candidate(s) passed on validation. Their holdout numbers are")
         print("above and in the JSON. Passing is the START of paper testing, not the end.")

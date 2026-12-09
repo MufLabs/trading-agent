@@ -108,6 +108,36 @@ once. When nothing passes, the holdout is not opened at all and the run says so.
 Neither file blocks anything. Re-running after fixing a bug is legitimate; what
 must not happen is a second look happening **quietly**.
 
+### Three filters that run before the holdout
+
+The holdout is the one resource that cannot be spent twice, so anything that can
+be checked without it is checked first. `run_grid.py` applies them in this order:
+
+| # | Filter | Question | Refuses when |
+| --- | --- | --- | --- |
+| 1 | `signal_quality.py` | Did it clear five thresholds? | any check fails |
+| 2 | `stability.py` | Does it survive a small change to itself? | isolated peak, family loses money, or its gap improves while its family's degrades |
+| 3 | `luck_test.py` | Is it distinguishable from random timing? | a **powered** test finds nothing |
+
+Filter 2 is the one that earned its place: it refused both survivors of the
+previous round, and both had gone on to lose to buy-and-hold. See `RESULTS.md`.
+
+Filter 3 is honest about its own limits. With five trades it has almost no power,
+so it reports `UNDERPOWERED` and does **not** block: "I cannot tell" must never
+be laundered into "it failed". Only a test with enough trades to mean something
+is allowed to refuse a candidate.
+
+### The search budget
+
+`budget.py` counts **distinct** (ticker, candidate) pairs ever evaluated, not
+rows in the ledger. Re-testing a rejected candidate after a bug fix does not
+consume budget, because it is the same hypothesis and does not widen the search.
+Counting rows would punish exactly the behaviour the project wants to encourage.
+
+Exceeding the budget does not stop the run and does not change a verdict. It
+changes what the run is allowed to claim: a pass found after the budget is spent
+is the survivor of an over-searched space, and the run says so.
+
 ## Interpreting the output
 
 The number that matters is **excess return versus buy-and-hold**, not the
@@ -151,13 +181,16 @@ would have been the wrong change.
 | `families.py` | The three strategy families and the 17-candidate grid definition |
 | `cost_model.py` | Python mirror of the TypeScript cost model, constants read from `config.ts` |
 | `signal_quality.py` | The five-check gate, including the relative drawdown rule |
+| `stability.py` | Neighbourhood stability: refuses isolated parameter points before the holdout |
+| `luck_test.py` | Random-timing baseline: is the result distinguishable from chance? |
+| `budget.py` | Declared search budget, counted as distinct hypotheses |
 | `holdout_ledger.py` | Persistent audit of every holdout reveal |
 | `run_backtest.py` | Single-strategy entry point; prints and writes the result |
 | `run_grid.py` | Grid search entry point; writes `grid_result.json` and the rejection ledger |
 | `RESULTS.md` | The current findings, stated plainly |
 | `LICENSING.md` | Why `vectorbt` is *not* vendored here, and what it would mean if it were |
 | `requirements.txt` | Pinned dependencies |
-| `tests/` | 66 tests, including three look-ahead attacks, a mutation test, and the gate's edge cases |
+| `tests/` | 93 tests, including three look-ahead attacks, a mutation test, and every gate and filter edge case |
 
 ## Dependencies
 

@@ -93,6 +93,10 @@ Think of it as: **the AI is allowed to suggest, but a separate referee is the on
 | **Grid / candidate grid** | A list of many strategy variations tested together — 85 here. Testing many and reporting how many survived is a search; testing one is an anecdote. See §5.9. |
 | **Rejection list / ledger** | The written record of every strategy the gate blocked, with the exact reason and numbers. It exists so the same failed idea is not quietly tried again. See §5.10. |
 | **Excess return vs buy-and-hold** | The strategy's result minus what you would have got by simply buying the ETF and doing nothing. This is the number that matters. `+16%` sounds good until you learn that doing nothing returned `+35%`. |
+| **High-water mark** | The highest value the account has ever reached. The automatic stop compares today's balance against it. Stored in the balance snapshots, so it maintains itself. See §5.11. |
+| **Search budget** | The declared limit on how many different ideas may be tried (120 in total, 40 per ETF). Going past it does not stop anything — it means a "pass" found afterwards is the survivor of an over-searched space, and stops counting as evidence. |
+| **Stability / isolated peak** | A candidate that only works at its exact parameter values, with worse results one step away in either direction. The signature of fitting the past rather than finding something that repeats. |
+| **Outcome label** | The small tag on each log row saying who is responsible: `model`, `conditions`, `execution`, `expected`, `no decision`, or `unclassified`. See §5.12. |
 
 ---
 
@@ -399,6 +403,66 @@ sealed-off holdout was opened. The program warns you if a particular ETF's
 holdout was already opened before. It does not forbid it — re-running after
 fixing a bug is legitimate — but it will not let a second look happen quietly.
 
+### 5.11 The automatic stop (R6)
+
+The Kill Switch is a button: someone has to notice and press it. That is fine
+when you are watching. It is not fine at 3 a.m.
+
+So there is a second stop that does not need you. **If your account falls 10%
+below its highest point, the robot stops by itself.**
+
+Three things about it that matter:
+
+**It stops buying, it does not sell.** A fall is exactly the wrong moment to
+sell: you would lock in the loss at the bottom. The robot simply stops adding
+risk, and leaves what you have alone.
+
+**It does not restart by itself.** You have to look at what happened and press
+`Resume agent`. That is deliberate. An automatic stop that automatically
+restarts is a speed bump, not a stop.
+
+**It needs to know your highest point.** The app reads it from the balance
+snapshots it already saves every cycle, so it maintains itself. If it cannot
+read that number, it stops too — because "I could not measure the loss" must
+never be treated as "there was no loss".
+
+Why 10%? On a $10 account that is $1.00. Big enough that normal day-to-day
+wobble does not trigger it, small enough that you find out before it is serious.
+
+You will see it in the log as `stage=DRAWDOWN` with a reason starting `R6`.
+
+### 5.12 Who is to blame? The five labels
+
+When a cycle does not make money, the useful question is not "why did it lose"
+but **"who should fix this?"**. Every row in the log now carries a small label:
+
+| Label | Meaning | Is there anything to fix? |
+| --- | --- | --- |
+| `model` | The AI asked for something the rules forbid: an unknown ticker, too much money, a sale it does not own. | Yes — the decision was wrong. |
+| `conditions` | The world said no: market closed, balance unreadable, drawdown stop, or a trade too small to pay its own costs. | No. Waiting is correct. |
+| `execution` | The decision was fine and the order did not complete. | Yes — infrastructure. |
+| `expected` | It went through exactly as designed. | No. Whether it makes money is the open question. |
+| `no decision` | The AI chose HOLD. | Nothing happened at all. |
+| `unclassified` | Nothing above fits. | Yes — the logging has a hole. |
+
+The point of `unclassified` is honesty. It would be easy to force every row into
+one of the four real categories, and it would be a lie. A blank is better than a
+wrong label, because a wrong label sends you to fix the wrong thing.
+
+These labels are computed from what is already stored, so they apply to old rows
+too — nothing needed to be re-recorded.
+
+### 5.13 Where we are on the ladder
+
+`docs/ESCALERA_PAPEL_A_REAL.md` lists the steps between "an idea" and "real
+money", each with conditions that can be checked in the files this project
+already produces.
+
+**We are on step 0.** No strategy has passed, no edge has been measured, and the
+cost gate refuses every order. That is not a bug and there is nothing to fix —
+it is what the system is supposed to do until something earns the right to
+trade.
+
 ---
 
 ## 6. Before you begin — what you need
@@ -639,6 +703,7 @@ This is the emergency stop. It does **two** things: freezes the robot **and** cl
 | `ACCOUNT_STATE` | The real balance could not be read, so the robot refused to guess. |
 | `REASONING` | The AI call failed or timed out. |
 | `VALIDATION` | The AI's answer did not fit the strict form. |
+| `DRAWDOWN` | The account fell 10% or more below its high point, so the robot stopped buying and froze itself. |
 | `RISK` | One or more hard safety rules were broken. |
 | `PRE_EXECUTION_HALT` | Someone pressed the Kill Switch in the last fraction of a second before the order. |
 

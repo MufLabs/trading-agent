@@ -52,6 +52,37 @@ export class SupabaseControlPlane implements ControlPlane {
     }
     return parsed.data.halted;
   }
+
+  /**
+   * R6 -- engage the persistent halt WITHOUT requesting liquidation.
+   *
+   * Deliberately not `engageKillSwitch()`: that one also sets
+   * `liquidation_status = PENDING`, which flattens the book. A drawdown breach
+   * means "stop adding risk", not "sell everything at the bottom". Conflating
+   * the two would turn a risk limit into a mechanism that locks in the loss it
+   * was meant to prevent.
+   *
+   * Resuming is a separate, human act (`disengageKillSwitch`). There is no
+   * automatic clear: the entire value of this halt is that it requires someone
+   * to look at what happened.
+   */
+  public async halt(reason: string): Promise<void> {
+    const { error } = await this.client
+      .from("agent_control")
+      .update({
+        halted: true,
+        halt_reason: reason,
+        halted_at: new Date().toISOString(),
+        halted_by: "system:R6-drawdown",
+        updated_at: new Date().toISOString(),
+        updated_by: "system:R6-drawdown",
+      })
+      .eq("id", 1);
+
+    if (error !== null) {
+      throw new Error(`Failed to persist drawdown halt: ${safeErrorMessage(error.message)}`);
+    }
+  }
 }
 
 /** Read the full singleton row for the dashboard / status endpoint. */

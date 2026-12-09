@@ -367,6 +367,77 @@ Verás una tabla por ETF con cada candidato, su resultado, y `PASS` o `BLOCK`.
 Al final, el total: cuántas se probaron, cuántas pasaron, y cuántas veces se
 abrió el holdout.
 
+### Tres filtros nuevos, y por qué van antes
+
+El holdout es el único recurso que no se puede gastar dos veces. Por eso ahora
+hay tres filtros que corren **antes** de abrirlo:
+
+| # | Filtro | Pregunta | Qué lo hace fallar |
+| --- | --- | --- | --- |
+| 1 | La puerta | ¿Pasó los cinco umbrales? | cualquiera de los cinco |
+| 2 | **Estabilidad** | ¿Sobrevive a un cambio pequeño de sus propios parámetros? | es un pico aislado, su familia pierde, o mejora fuera de muestra mientras sus vecinas empeoran |
+| 3 | **Prueba de suerte** | ¿Se distingue del azar? | solo si la prueba tiene potencia suficiente y aun así no encuentra nada |
+
+**El filtro 2 es el que demostró valer.** En la ronda anterior, dos candidatos
+pasaron la puerta y se gastó el holdout en ellos: los dos perdieron contra
+comprar y mantener (−10,43pp y −6,14pp). Ahora ese filtro los habría frenado
+**antes** de gastar la única mirada, y de hecho los frenó: este round el holdout
+no se abrió para nadie.
+
+La idea es simple y conviene entenderla: si una regla funciona por algo real,
+mover un poco los números no la destruye. Si solo funcionó porque esos números
+exactos encajaban con ese trozo de historia, un paso al lado la rompe. Ese es
+todo el test.
+
+**El filtro 3 es honesto sobre su propia debilidad.** Con cinco operaciones no
+tiene potencia: no puede distinguir suerte de habilidad. En ese caso el programa
+lo dice (`UNDERPOWERED`) y **no** bloquea al candidato, porque "no puedo saberlo"
+no es lo mismo que "falló". Solo una prueba con suficientes operaciones tiene
+permiso de rechazar a alguien.
+
+### La parada automática
+
+Hasta ahora el botón rojo era manual: alguien tenía que darse cuenta y pulsarlo.
+Eso no sirve si el robot corre solo de madrugada.
+
+Ahora, **si la cuenta cae un 10% desde su punto más alto, el robot se detiene
+solo**. Tres detalles importantes:
+
+- **Deja de comprar, no vende.** Vender en el peor momento es exactamente lo que
+  no quieres hacer: consolidarías la pérdida en el fondo.
+- **No se reinicia solo.** Tienes que mirar qué pasó y pulsar `Resume agent`.
+- **Si no puede medir la caída, también se detiene.** "No pude medir el riesgo"
+  nunca debe leerse como "no hubo riesgo".
+
+Lo verás en el registro como `stage=DRAWDOWN`.
+
+### Las etiquetas: ¿a quién hay que arreglar?
+
+Cada fila del registro lleva ahora una etiqueta pequeña que responde a la
+pregunta útil cuando algo no gana:
+
+| Etiqueta | Quién tiene la culpa | ¿Hay algo que arreglar? |
+| --- | --- | --- |
+| `model` | La IA pidió algo prohibido | Sí: la decisión |
+| `conditions` | El mercado o la cuenta dijeron que no | No: esperar es lo correcto |
+| `execution` | La orden no se completó | Sí: infraestructura |
+| `expected` | Salió como estaba diseñado | No: la estrategia es la duda |
+| `no decision` | La IA dijo HOLD | No pasó nada |
+| `unclassified` | No encaja en nada | Sí: falta instrumentación |
+
+`unclassified` está ahí a propósito. Sería fácil forzar cada fila en una de las
+cuatro categorías reales, y sería mentira. Una etiqueta equivocada te manda a
+arreglar lo que no está roto.
+
+### La escalera
+
+`docs/ESCALERA_PAPEL_A_REAL.md` lista los pasos entre "una idea" y "dinero real",
+cada uno con condiciones que se pueden comprobar en los archivos que el proyecto
+ya genera.
+
+**Estamos en el peldaño 0.** Nada ha pasado, no hay ventaja medida, y la puerta
+de costes rechaza cada orden. Eso no es un fallo: es el sistema funcionando.
+
 ---
 
 ## 5. Las cinco cosas que NO debes hacer

@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 import { formatDateTime, formatStamp, formatUsd, statusTone, truncate } from "../../lib/format";
+import {
+  LOSS_CLASS_LABELS,
+  LOSS_CLASS_TONES,
+  classifyOutcome,
+} from "../../lib/loss-class";
 import type { TradeRow } from "../../lib/supabase/schema";
 
 export interface RationaleFeedProps {
@@ -11,6 +16,10 @@ export interface RationaleFeedProps {
 function TradeLine({ trade }: { readonly trade: TradeRow }): ReactNode {
   const amount = trade.notional_usd ?? trade.amount_usd;
   const isLiquidation = trade.action === "LIQUIDATE";
+  // Who is responsible for this outcome, derived from fields already stored.
+  // Shown on every row, including the clean ones: a taxonomy nobody can see
+  // teaches nobody anything.
+  const lossClass = classifyOutcome(trade);
 
   return (
     <li className="border-b border-terminal-border/60 py-3 last:border-0">
@@ -19,6 +28,9 @@ function TradeLine({ trade }: { readonly trade: TradeRow }): ReactNode {
           [{formatStamp(trade.created_at)}]
         </span>
         <Badge tone={statusTone(trade.status)}>{trade.status}</Badge>
+        <Badge tone={LOSS_CLASS_TONES[lossClass]}>
+          {LOSS_CLASS_LABELS[lossClass]}
+        </Badge>
         {trade.action !== null && (
           <span className="font-semibold text-terminal-text">{trade.action}</span>
         )}

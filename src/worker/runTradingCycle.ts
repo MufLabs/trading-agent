@@ -10,6 +10,7 @@ import {
   canonicalizeDecision,
 } from "../lib/decision-schema";
 import { withTimeout } from "../lib/async";
+import { evaluateDrawdown } from "../lib/drawdown-guard";
 import { safeErrorMessage } from "../lib/errors";
 import { evaluateRisk } from "../lib/risk-middleware";
 import type { RiskVerdict } from "../lib/risk-middleware";
@@ -91,6 +92,7 @@ export type CancelStage =
   | "ACCOUNT_STATE"
   | "REASONING"
   | "VALIDATION"
+  | "DRAWDOWN"
   | "RISK"
   | "PRE_EXECUTION_HALT";
 
@@ -124,6 +126,41 @@ function toMarketContext(snapshot: AccountSnapshot): MarketContext {
       minOrderNotionalUsd: MIN_ORDER_NOTIONAL_USD,
     },
   };
+}
+
+/**
+ * Engage the persistent halt after a drawdown breach.
+ *
+ * Best-effort on purpose: the order has already been refused, so a failure to
+ * persist must not turn a clean refusal into an error a caller might retry. The
+ * outcome is recorded either way, so a halt that could not be written is
+ * visible in the feed instead of being assumed.
+ *
+ * An in-memory control plane has no `halt`; that is reported, not hidden. The
+ * agent still refuses new exposure -- it simply cannot make the refusal outlive
+ * the process, and the audit trail says so.
+ */
+async function engageDrawdownHalt(
+  control: ControlPlane,
+  reason: string,
+  emit: (kind: AuditKind, detail: Record<string, unknown>) => Promise<void>,
+): Promise<void> {
+  if (control.halt === undefined) {
+    await emit("DRAWDOWN_HALT_NOT_PERSISTED", {
+      reason,
+      cause: "control plane exposes no halt()",
+    });
+    return;
+  }
+  try {
+    await control.halt(reason);
+    await emit("DRAWDOWN_HALT_ENGAGED", { reason });
+  } catch (error: unknown) {
+    await emit("DRAWDOWN_HALT_NOT_PERSISTED", {
+      reason,
+      cause: safeErrorMessage(error),
+    });
+  }
 }
 
 export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
@@ -283,6 +320,26 @@ export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
       return cancel("ACCOUNT_STATE", [refreshed.reason]);
     }
     const fresh = refreshed.snapshot;
+
+    // -- R6: drawdown halt, before any risk evaluation ----------------------
+    // Evaluated on the FRESH snapshot, not the one the prompt was built from:
+    // a loss that happened between prompt and order must still stop the order.
+    // A HOLD is not blocked by it -- refusing to do nothing would be absurd --
+    // but the halt is engaged regardless, because the breach is the event that
+    // matters, not the decision that happened to be pending.
+    const drawdown = evaluateDrawdown({
+      equityUsd: fresh.equityUsd,
+      peakEquityUsd: fresh.peakEquityUsd,
+    });
+
+    if (drawdown.status === "TRIPPED") {
+      await engageDrawdownHalt(deps.control, drawdown.reason, emit);
+    }
+
+    if (decision.action !== "HOLD" && drawdown.status !== "OK") {
+      await emit("RISK_REJECTED", { reasons: [drawdown.reason] });
+      return cancel("DRAWDOWN", [drawdown.reason]);
+    }
 
     let verdict: RiskVerdict;
     try {

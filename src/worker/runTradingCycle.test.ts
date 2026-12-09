@@ -21,6 +21,10 @@ const SNAPSHOT: AccountSnapshot = {
   buyingPowerUsd: 10,
   equityUsd: 10,
   positions: [],
+  // R6 needs a high-water mark. Equal to equity here: the account is at its
+  // peak, so the drawdown guard is clear and the tests below exercise the gates
+  // they are actually about.
+  peakEquityUsd: 10,
   // R5 needs a trusted price; without one it rejects every order by design.
   priceUsdByTicker: { VOO: 500, SPY: 550, QQQ: 480, SCHD: 28, DIA: 420 },
 };
@@ -53,7 +57,11 @@ const CLEARS_COSTS = 0.05;
  * into a pass -- the exact fail-open this gate exists to prevent. Callers set
  * it on the returned deps, where `undefined` means what it says.
  */
-function harness(rawJson: string, halted = false): Harness {
+function harness(
+  rawJson: string,
+  halted = false,
+  snapshot: AccountSnapshot = SNAPSHOT,
+): Harness {
   const broker = new CountingBroker();
   const events: AuditEvent[] = [];
   const audit: AuditSink = {
@@ -63,7 +71,7 @@ function harness(rawJson: string, halted = false): Harness {
   };
   const accountState: AccountStateProvider = {
     async getSnapshot(): Promise<AccountSnapshot> {
-      return SNAPSHOT;
+      return snapshot;
     },
   };
   const control: ControlPlane = {
@@ -201,5 +209,106 @@ describe("runTradingCycle (end-to-end guardrail proof)", () => {
       expect(result.reasons.join(" ")).toContain("[REDACTED_API_KEY]");
     }
     expect(broker.orders).toHaveLength(0);
+  });
+});
+
+describe("R6 (automatic drawdown halt)", () => {
+  /** A snapshot that has fallen from its high-water mark. */
+  function fallen(equityUsd: number, peakEquityUsd: number | undefined): AccountSnapshot {
+    return { ...SNAPSHOT, buyingPowerUsd: equityUsd, equityUsd, peakEquityUsd };
+  }
+
+  it("blocks new exposure once equity is 10% below the peak", async () => {
+    const { deps, broker } = harness(compliant, false, fallen(9, 10));
+    const result = await runTradingCycle(deps);
+
+    expect(result.status).toBe("CANCELLED");
+    if (result.status === "CANCELLED") {
+      expect(result.stage).toBe("DRAWDOWN");
+      expect(result.reasons.join(" ")).toContain("R6 drawdown halt");
+    }
+    expect(broker.orders).toHaveLength(0);
+  });
+
+  it("allows a drawdown just short of the limit", async () => {
+    const { deps, broker } = harness(compliant, false, fallen(9.01, 10));
+    const result = await runTradingCycle(deps);
+
+    expect(result.status).toBe("EXECUTED");
+    expect(broker.orders).toHaveLength(1);
+  });
+
+  it("engages the persistent halt, so it survives the process", async () => {
+    const { deps } = harness(compliant, false, fallen(8, 10));
+    const engaged: string[] = [];
+    const result = await runTradingCycle({
+      ...deps,
+      control: {
+        async isHalted(): Promise<boolean> {
+          return false;
+        },
+        async halt(reason: string): Promise<void> {
+          engaged.push(reason);
+        },
+      },
+    });
+
+    expect(result.status).toBe("CANCELLED");
+    expect(engaged).toHaveLength(1);
+    expect(engaged[0]).toContain("R6");
+  });
+
+  it("still reports a HOLD as NO_OP during a breach, but halts anyway", async () => {
+    // Refusing to do nothing would be absurd; the breach is the event that
+    // matters, so the halt is engaged regardless of the decision pending.
+    const hold = JSON.stringify({
+      action: "HOLD",
+      ticker: "VOO",
+      amount_usd: 0,
+      rationale: "No setup.",
+    });
+    const { deps, broker, events } = harness(hold, false, fallen(8, 10));
+    const engaged: string[] = [];
+    const result = await runTradingCycle({
+      ...deps,
+      control: {
+        async isHalted(): Promise<boolean> {
+          return false;
+        },
+        async halt(reason: string): Promise<void> {
+          engaged.push(reason);
+        },
+      },
+    });
+
+    expect(result.status).toBe("NO_OP");
+    expect(broker.orders).toHaveLength(0);
+    expect(engaged).toHaveLength(1);
+    expect(events.map((event) => event.kind)).toContain("DRAWDOWN_HALT_ENGAGED");
+  });
+
+  it("fails closed when the provider supplies no peak", async () => {
+    // The dangerous fallback would be to assume the account is at its high.
+    const { deps, broker, events } = harness(compliant, false, fallen(10, undefined));
+    const result = await runTradingCycle(deps);
+
+    expect(result.status).toBe("CANCELLED");
+    if (result.status === "CANCELLED") {
+      expect(result.stage).toBe("DRAWDOWN");
+      expect(result.reasons.join(" ")).toContain("peak equity was not supplied");
+    }
+    expect(broker.orders).toHaveLength(0);
+    expect(events.map((event) => event.kind)).toContain("RISK_REJECTED");
+  });
+
+  it("records an unpersisted halt instead of pretending it worked", async () => {
+    // An in-memory control plane has no halt(). The order is still refused; the
+    // audit trail must say the halt could not be made durable.
+    const { deps, broker, events } = harness(compliant, false, fallen(8, 10));
+    const result = await runTradingCycle(deps);
+
+    expect(result.status).toBe("CANCELLED");
+    expect(broker.orders).toHaveLength(0);
+    expect(events.map((event) => event.kind)).toContain("DRAWDOWN_HALT_NOT_PERSISTED");
   });
 });

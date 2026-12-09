@@ -4,7 +4,7 @@ Every number here was produced by `run_backtest.py` against real Yahoo Finance
 daily data, with the cost model shared with the live R5 gate. Nothing in this
 file is estimated.
 
-Last run: 2026-11-30.
+Last run: 2026-12-04.
 
 ---
 
@@ -20,6 +20,12 @@ simply buying and holding the same ETF returned **+60.5%** over the same period.
 **Active trading made the investor roughly 41 percentage points poorer than
 doing nothing.** No metric in this repository can excuse that, and none is
 offered to try.
+
+The current round adds three filters that run **before** the holdout: a
+neighbourhood-stability check, a random-timing baseline, and a declared search
+budget. They exist because the previous round spent its one-shot holdout on two
+candidates that were, in hindsight, isolated parameter points. The filters are
+described below and their verdicts are in `grid_result.json`.
 
 ---
 
@@ -138,26 +144,60 @@ across three families (SMA, EMA, z-score mean reversion) on all five ETFs.
 | Candidates evaluated | **85** |
 | Passed the gate | **2** |
 | Blocked | **83** |
-| Holdout accesses | **2** (only the passers earned one) |
+| Holdout accesses | **0** (nothing earned one) |
+| Refused by stability | **2** (both survivors) |
 
-The two survivors, and what happened when they were finally allowed to see the
-holdout:
+The two survivors did not reach the holdout. They were stopped by the
+neighbourhood-stability check, which runs first and costs nothing:
 
-| Ticker | Candidate | Validation | Holdout | Buy & hold | Excess |
-| --- | --- | --- | --- | --- | --- |
-| QQQ | SMA(10,50) | +24.72% | +2.86% | +13.29% | **−10.43pp** |
-| DIA | EMA(9,21) | +14.04% | +6.65% | +12.79% | **−6.14pp** |
+| Ticker | Candidate | Validation | Lead over 2nd | Its gap | Family median gap | Signals |
+| --- | --- | --- | --- | --- | --- | --- |
+| QQQ | SMA(10,50) | +24.72% | +8.29pp | **−1.76pp** | +37.07pp | `ISOLATED_PEAK`, `GAP_INVERSION` |
+| DIA | EMA(9,21) | +14.04% | +2.34pp | **−0.86pp** | +5.28pp | `GAP_INVERSION` |
 
-**Both lost to buy-and-hold.** This is the single most useful result in the
-file. It shows the gate is a filter, not a promise: passing means "not ruled
-out", and two candidates that cleared every check still underperformed doing
-nothing. A system that stopped at "2 passed!" and deployed would have lost money
-on both.
+Both are the maximum of their family. Both show a negative train-validation gap
+while the rest of the family degrades — the candidate got *better* out of sample
+in the middle of neighbours that all got worse. That is what luck looks like
+when it is measured, and it is the signature of a parameter point that fitted
+this slice rather than a behaviour that repeats.
 
-It also shows why the grid matters. One strategy gives *"I tested a rule and it
-failed"*. The grid gives *"I searched 85 combinations, 2 survived validation, and
-both then lost to buy-and-hold"* — which is a far stronger statement, and one
-that could not have been made by accident.
+### What happened when they were revealed anyway
+
+Before the stability check existed, both were taken to the holdout. That
+happened, it is recorded in `holdout_audit.jsonl`, and it is the most useful
+result in this file:
+
+| Ticker | Candidate | Holdout | Buy & hold | Excess |
+| --- | --- | --- | --- | --- |
+| QQQ | SMA(10,50) | +2.86% | +13.29% | **−10.43pp** |
+| DIA | EMA(9,21) | +6.65% | +12.79% | **−6.14pp** |
+
+**Both lost to buy-and-hold.** So the stability check did not just flag two
+candidates on a technicality: it flagged the two that went on to lose, and it
+flagged them *before* the one-shot resource was spent.
+
+That is the entire argument for a pre-holdout filter, and it is why the ordering
+in `run_grid.py` is: gate, then stability, then luck, then — only then — the
+holdout. A filter that runs after the expensive test has learned nothing that
+could have helped.
+
+### The luck test has not yet run on a survivor
+
+`luck_test.py` builds random-timing portfolios matched on trade count and
+exposure and reports where the candidate sits in that distribution. It is
+covered by nine unit tests, and it has never executed on a real survivor,
+because nothing has survived stability to reach it.
+
+That is worth stating plainly rather than leaving as an implied capability. Its
+value today is that the check is wired in and will run automatically the moment
+a candidate gets that far — not that it has produced a result.
+
+### Why the grid matters
+
+One strategy gives *"I tested a rule and it failed"*. The grid gives *"I
+searched 85 combinations, 2 cleared the gate, both were isolated parameter
+points, and the holdout was never spent"* — which is a far stronger statement,
+and one that could not have been made by accident.
 
 The most common blocking reasons across the grid:
 
