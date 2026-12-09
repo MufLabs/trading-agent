@@ -554,12 +554,13 @@ TAURIC_RUN_TIMEOUT_SECONDS=900
 
 ### Step 4 — Create the database tables
 
-In your Supabase project, open the **SQL editor** and run these two files, in this order:
+In your Supabase project, open the **SQL editor** and run these three files, in this order:
 
 1. `supabase/migrations/001_schema.sql`
 2. `supabase/migrations/002_rls_realtime.sql`
+3. `supabase/migrations/003_r5_cost_evidence.sql`
 
-The first creates three tables and inserts the single on/off switch row. The second turns on the security rules that let the web page **read** data but never **change** it directly.
+The first creates three tables and inserts the single on/off switch row. The second turns on the security rules that let the web page **read** data but never **change** it directly. The third adds the cost-evidence columns used by R5. Optional: run `supabase/seed.sql` afterwards to populate example history.
 
 Success: no red error messages, and the tables `agent_control`, `portfolio_snapshots` and `trades` appear in the table editor.
 
