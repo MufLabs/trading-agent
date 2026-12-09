@@ -33,12 +33,20 @@ export interface AlpacaSdkOptions {
 }
 
 /**
- * The v5 package implements `getLatestPrice()` as a workflow helper, but its
- * published .d.ts omits it. Cast at this one boundary instead of weakening
- * types elsewhere; the domain adapter still Zod-validates the returned number.
+ * The installed v5 package does NOT expose the `getLatestPrice()` workflow
+ * helper at runtime, despite the source tree mentioning it. The real path is
+ * `marketData.stocks.stockLatestTradeSingle`. Isolate that shape here so the
+ * rest of the app keeps its narrow port, and let the domain adapter validate
+ * the numeric field before risk can use it.
  */
 interface LatestPriceCapable {
-  getLatestPrice(symbol: string): Promise<unknown>;
+  marketData: {
+    stocks: {
+      stockLatestTradeSingle(request: { symbol: string }): Promise<{
+        trade?: { p?: unknown } | null;
+      }>;
+    };
+  };
 }
 
 /** Thin translation layer: our port vocabulary -> the concrete v5 SDK. */
@@ -100,10 +108,11 @@ export class AlpacaSdkTradingPort implements AlpacaTradingPort {
   }
 
   public async getLatestPrice(symbol: string): Promise<unknown> {
-    // Workflow helper over the SDK's market-data API. Still returns unknown:
+    // Actual market-data path in the installed SDK. Still returns unknown:
     // the domain adapter validates the number before risk can use it.
     const client = this.client as unknown as LatestPriceCapable;
-    return await client.getLatestPrice(symbol);
+    const response = await client.marketData.stocks.stockLatestTradeSingle({ symbol });
+    return response.trade?.p;
   }
 }
 
