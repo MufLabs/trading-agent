@@ -10,7 +10,7 @@ export function PositionsTable({ positions }: PositionsTableProps): ReactNode {
   if (positions.length === 0) {
     return (
       <p className="rounded border border-dashed border-terminal-border px-3 py-6 text-center font-mono text-xs text-terminal-muted">
-        No open positions. The $10 account starts flat.
+        No open positions. A fresh paper account starts flat.
       </p>
     );
   }
