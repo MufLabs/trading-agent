@@ -123,6 +123,28 @@ describe("runTradingCycle (end-to-end guardrail proof)", () => {
     expect(JSON.stringify(rejected?.detail)).toMatch(/R5.*no measured expected edge/i);
   });
 
+  it("R5: prices a first entry from the provider before checking the edge", async () => {
+    const unpriced: AccountSnapshot = { ...SNAPSHOT, priceUsdByTicker: {} };
+    const { deps, broker, events } = harness(compliant, false, unpriced);
+    const withQuote: AccountStateProvider = {
+      getSnapshot: async () => unpriced,
+      getTrustedPrice: async (ticker) => (ticker === "VOO" ? 500 : undefined),
+    };
+    const result = await runTradingCycle({
+      ...deps,
+      accountState: withQuote,
+      expectedEdgePct: undefined,
+    });
+
+    expect(result.status).toBe("CANCELLED");
+    expect(broker.orders).toHaveLength(0);
+    const rejected = events.find((event) => event.kind === "RISK_REJECTED");
+    const detail = JSON.stringify(rejected?.detail);
+    // The quote let R5 reach the NEXT question, and that question still says no.
+    expect(detail).toMatch(/no measured expected edge/i);
+    expect(detail).not.toMatch(/no trusted price/i);
+  });
+
   it("R5: REJECTS a thin edge that does not clear round-trip costs", async () => {
     // Far below the ~6 bp round-trip cost the default model implies.
     const { deps, broker, events } = harness(compliant);

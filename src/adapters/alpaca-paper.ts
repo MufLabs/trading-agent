@@ -84,6 +84,8 @@ export interface AlpacaTradingPort {
   cancelAllOrders(): Promise<unknown>;
   closeAllPositions(cancelOrders: boolean): Promise<unknown>;
   getClock(): Promise<unknown>;
+  /** Latest trade price from the broker's market-data feed, as raw unknown. */
+  getLatestPrice(symbol: string): Promise<unknown>;
 }
 
 /**
@@ -284,6 +286,29 @@ export class AlpacaPaperAdapter
     };
   }
 
+  /**
+   * R5 price for a FIRST entry, when there is no position to read one from.
+   *
+   * The quote comes from the same broker as the account state, so it is trusted
+   * in exactly the same sense as a position price. A missing, malformed or
+   * timed-out quote returns `undefined`: R5 then rejects with "no trusted
+   * price" rather than pricing the trade from a number we invented.
+   */
+  public async getTrustedPrice(ticker: string): Promise<number | undefined> {
+    const symbol = ticker.toUpperCase();
+    if (!isWhitelistedTicker(symbol)) return undefined;
+    try {
+      const raw = await this.timed(
+        "alpaca.getLatestPrice",
+        this.port.getLatestPrice(symbol),
+      );
+      const parsed = z.number().finite().positive().safeParse(raw);
+      return parsed.success ? parsed.data : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   // -- BrokerGateway --------------------------------------------------------
   public async submitOrder(order: BrokerOrder): Promise<OrderReceipt> {
     assertBrokerOrderShape(order);
@@ -394,6 +419,18 @@ export class AlpacaPaperAdapter
 
   private async assertFreshRiskBudget(order: BrokerOrder): Promise<void> {
     const fresh = await this.getSnapshot();
+    // Same first-entry rule as the worker: a fresh quote closes the final
+    // window for a ticker with no position. No quote => R5 rejects here too.
+    let riskSnapshot = fresh;
+    if (fresh.priceUsdByTicker?.[order.ticker] === undefined) {
+      const price = await this.getTrustedPrice(order.ticker);
+      if (price !== undefined) {
+        riskSnapshot = {
+          ...fresh,
+          priceUsdByTicker: { ...fresh.priceUsdByTicker, [order.ticker]: price },
+        };
+      }
+    }
     const verdict = evaluateRisk({
       decision: {
         action: order.side,
@@ -401,7 +438,7 @@ export class AlpacaPaperAdapter
         amountUsd: order.notionalUsd,
         rationale: order.rationale,
       },
-      account: fresh,
+      account: riskSnapshot,
       // The halt flag belongs to the control plane and is checked by the
       // worker at Gate 0, Gate 4 and Gate 5. This adapter must not reach into
       // Supabase: doing so would couple execution back to the control plane.

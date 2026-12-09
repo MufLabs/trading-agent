@@ -32,6 +32,15 @@ export interface AlpacaSdkOptions {
   readonly timeoutMs: number;
 }
 
+/**
+ * The v5 package implements `getLatestPrice()` as a workflow helper, but its
+ * published .d.ts omits it. Cast at this one boundary instead of weakening
+ * types elsewhere; the domain adapter still Zod-validates the returned number.
+ */
+interface LatestPriceCapable {
+  getLatestPrice(symbol: string): Promise<unknown>;
+}
+
 /** Thin translation layer: our port vocabulary -> the concrete v5 SDK. */
 export class AlpacaSdkTradingPort implements AlpacaTradingPort {
   private readonly client: Alpaca;
@@ -88,6 +97,13 @@ export class AlpacaSdkTradingPort implements AlpacaTradingPort {
 
   public async getClock(): Promise<unknown> {
     return (await this.client.trading.clock.legacyClock()) as unknown;
+  }
+
+  public async getLatestPrice(symbol: string): Promise<unknown> {
+    // Workflow helper over the SDK's market-data API. Still returns unknown:
+    // the domain adapter validates the number before risk can use it.
+    const client = this.client as unknown as LatestPriceCapable;
+    return await client.getLatestPrice(symbol);
   }
 }
 

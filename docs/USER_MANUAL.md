@@ -725,7 +725,7 @@ This is the emergency stop. It does **two** things: freezes the robot **and** cl
 | `R1 whitelist: "GME" is not one of VOO, QQQ, SCHD, DIA, SPY` | The AI suggested something not allowed. Refused. |
 | `R3 dust order: $0.50 is below the $1.00 minimum notional` | The order was too small. Refused. |
 | `R4: no open position in VOO; uncovered sells / shorting are disabled` | It tried to sell something it does not own. Refused. |
-| `R5: no trusted price for VOO; transaction cost cannot be estimated...` | The program could not see a live price, so it cannot work out what the trade would cost. Refused rather than guessed. |
+| `R5: no trusted price for VOO; transaction cost cannot be estimated...` | The program could not get a live price from the broker — not from a position and not from its quote feed. It refused instead of inventing one. Check that Alpaca Paper keys are correct; an empty account is fine because the app now asks Alpaca for a quote. |
 | `R5: round-trip cost is $0.0012 (0.060% of notional) but no measured expected edge was supplied...` | No backtest has proven the strategy makes money yet (`AGENT_EXPECTED_EDGE_PCT` is blank). Refused. This is the normal state at first. |
 | `R5 edge: measured edge 0.050% does not clear the 0.120% required...` | You did fill in an expected gain, but it is smaller than twice the trading cost. The trade would lose money on average. Refused. |
 | `R5 cost floor: $0.50 is below the $1.00 minimum...` | The order is too small for the costs to be meaningful. Refused. |

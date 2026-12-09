@@ -160,7 +160,7 @@ Risk rules in `evaluateRisk()`:
 | R2 | `requestedCents > capCents` where `capCents = floor(buyingPowerCents * 0.2)` | `REJECTED` |
 | R3 | Notional < $1.00 | `REJECTED` |
 | R4 | SELL with no held position, or SELL notional > held market value | `REJECTED` |
-| R5 | No trusted price for the ticker, so cost cannot be modelled | `REJECTED` |
+| R5 | No trusted price for the ticker, so cost cannot be modelled. A first entry now asks the provider for a broker quote (`getTrustedPrice` → `getLatestPrice`); a missing/timeout quote still rejects | `REJECTED` |
 | R5 | Notional below `MIN_ECONOMICAL_NOTIONAL_USD` ($1.00) | `REJECTED` |
 | R5 | Cost computed but `expectedEdgePct` unset or non-finite | `REJECTED` |
 | R5 | `expectedEdgePct < roundTripPctOfNotional x MIN_EDGE_TO_COST_RATIO` | `REJECTED` |
@@ -288,7 +288,7 @@ The kill switch is manual: a human has to notice the loss and press it. That is 
 
 `src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, **`src/lib/drawdown-guard.test.ts`**, **`src/lib/loss-class.test.ts`**, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**, **`src/adapters/peak-equity.test.ts`**, `src/components/chart/chart-contract.test.ts`, `src/components/chart/chart-geometry.test.ts`. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9) and **`services/backtest/tests/`** (93 tests, §18.10).
 
-TypeScript total: **166 tests**.
+TypeScript total: **169 tests**.
 
 ### 3.10 `services/backtest/`
 

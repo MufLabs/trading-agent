@@ -134,6 +134,15 @@ export interface AuditSink {
 
 export interface AccountStateProvider {
   getSnapshot(): Promise<AccountSnapshot>;
+  /**
+   * Optional trusted quote for a ticker the account does not yet hold.
+   *
+   * R5 cannot price a first entry from positions alone. A provider with a
+   * market-data feed can supply one here; a provider without one leaves the
+   * field absent and R5 keeps rejecting. Never returns a guessed number:
+   * `undefined` means "no trustworthy price", not "zero risk".
+   */
+  getTrustedPrice?(ticker: string): Promise<number | undefined>;
 }
 
 // ---- Execution layer ------------------------------------------------------

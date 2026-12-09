@@ -4,6 +4,7 @@ import {
   MAX_ALLOCATION_PCT,
   MAX_RAW_LLM_OUTPUT_BYTES,
   MIN_ORDER_NOTIONAL_USD,
+  isWhitelistedTicker,
 } from "../lib/config";
 import {
   TradeDecisionSchema,
@@ -160,6 +161,35 @@ async function engageDrawdownHalt(
       reason,
       cause: safeErrorMessage(error),
     });
+  }
+}
+
+/**
+ * Give R5 a trusted price for a FIRST entry, when the account holds nothing.
+ *
+ * This is deliberately a separate, explicit step rather than a fallback inside
+ * `evaluateRisk()`: the risk function stays pure and a provider with no market
+ * feed simply leaves the price absent, so R5 keeps rejecting. A failed quote
+ * is NOT an approval -- it returns the snapshot unchanged.
+ */
+async function snapshotWithQuote(
+  provider: AccountStateProvider,
+  snapshot: AccountSnapshot,
+  ticker: string,
+): Promise<AccountSnapshot> {
+  if (!isWhitelistedTicker(ticker)) return snapshot;
+  if (snapshot.priceUsdByTicker?.[ticker] !== undefined) return snapshot;
+  if (provider.getTrustedPrice === undefined) return snapshot;
+
+  try {
+    const price = await provider.getTrustedPrice(ticker);
+    if (price === undefined || !Number.isFinite(price) || price <= 0) return snapshot;
+    return {
+      ...snapshot,
+      priceUsdByTicker: { ...snapshot.priceUsdByTicker, [ticker]: price },
+    };
+  } catch {
+    return snapshot;
   }
 }
 
@@ -320,6 +350,11 @@ export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
       return cancel("ACCOUNT_STATE", [refreshed.reason]);
     }
     const fresh = refreshed.snapshot;
+    const riskSnapshot = await snapshotWithQuote(
+      deps.accountState,
+      fresh,
+      decision.ticker,
+    );
 
     // -- R6: drawdown halt, before any risk evaluation ----------------------
     // Evaluated on the FRESH snapshot, not the one the prompt was built from:
@@ -345,7 +380,7 @@ export async function runTradingCycle(deps: WorkerDeps): Promise<CycleResult> {
     try {
       verdict = evaluateRisk({
         decision,
-        account: fresh,
+        account: riskSnapshot,
         halted: await readHalted(),
         cycleId,
         decidedAt: config.now().toISOString(),

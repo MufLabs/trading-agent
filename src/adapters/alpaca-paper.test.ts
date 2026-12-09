@@ -32,6 +32,15 @@ class FakeAlpacaPort implements AlpacaTradingPort {
   public orderResponse: unknown = { id: "alp-order-1" };
   public cancelResponse: unknown = [];
   public closeResponse: unknown = [];
+  /** Trusted latest trade, used when the account holds no position. */
+  public latestPrices: Record<string, number> = {
+    VOO: 500,
+    SPY: 550,
+    QQQ: 480,
+    SCHD: 28,
+    DIA: 420,
+  };
+  public priceThrows = false;
 
   public postThrows: unknown = null;
   public lookupResponse: unknown = null;
@@ -85,6 +94,12 @@ class FakeAlpacaPort implements AlpacaTradingPort {
     this.calls.push("legacyClock");
     if (this.clockThrows) throw new Error("clock endpoint down");
     return this.clockResponse;
+  }
+
+  public async getLatestPrice(symbol: string): Promise<unknown> {
+    this.calls.push(`getLatestPrice:${symbol}`);
+    if (this.priceThrows) throw new Error("market data down");
+    return this.latestPrices[symbol.toUpperCase()];
   }
 }
 
@@ -154,6 +169,28 @@ describe("AlpacaPaperAdapter.getSnapshot (trusted state boundary)", () => {
     const port = new FakeAlpacaPort();
     port.accountResponse = { ...ACCOUNT_10_USD, tradingBlocked: true };
     await expect(makeAdapter(port, true).getSnapshot()).rejects.toThrow(/blocked/);
+  });
+});
+
+describe("AlpacaPaperAdapter.getTrustedPrice", () => {
+  it("returns a validated broker quote for a whitelisted first entry", async () => {
+    const port = new FakeAlpacaPort();
+    const adapter = makeAdapter(port, true);
+
+    await expect(adapter.getTrustedPrice("voo")).resolves.toBe(500);
+    expect(port.calls).toContain("getLatestPrice:VOO");
+  });
+
+  it("returns undefined -- not a guessed price -- on bad or missing quotes", async () => {
+    const port = new FakeAlpacaPort();
+    port.latestPrices = { VOO: Number.NaN };
+    const adapter = makeAdapter(port, true);
+
+    await expect(adapter.getTrustedPrice("VOO")).resolves.toBeUndefined();
+    await expect(adapter.getTrustedPrice("GME")).resolves.toBeUndefined();
+
+    port.priceThrows = true;
+    await expect(adapter.getTrustedPrice("VOO")).resolves.toBeUndefined();
   });
 });
 

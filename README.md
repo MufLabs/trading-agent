@@ -229,7 +229,7 @@ Open <http://localhost:3000>, paste the admin secret, and press **Run one cycle 
 ### 5. Verify
 
 ```bash
-npm test                 # 166 TypeScript tests
+npm test                 # 169 TypeScript tests
 npx tsc --noEmit         # 0 errors
 npm run build            # production build
 ```
