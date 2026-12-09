@@ -288,7 +288,7 @@ The kill switch is manual: a human has to notice the loss and press it. That is 
 
 `src/lib/decision-schema.test.ts`, `src/lib/risk-middleware.test.ts`, **`src/lib/drawdown-guard.test.ts`**, **`src/lib/loss-class.test.ts`**, `src/worker/runTradingCycle.test.ts`, `src/adapters/alpaca-paper.test.ts`, **`src/adapters/llm-tauric.test.ts`**, **`src/adapters/peak-equity.test.ts`**, `src/components/chart/chart-contract.test.ts`, `src/components/chart/chart-geometry.test.ts`. Python: **`services/tauric/selftest.py`** (18 offline checks, §17.9) and **`services/backtest/tests/`** (93 tests, §18.10).
 
-TypeScript total: **169 tests**.
+TypeScript total: **171 tests**.
 
 ### 3.10 `services/backtest/`
 

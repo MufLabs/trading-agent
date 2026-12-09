@@ -63,6 +63,18 @@ export class PeakEquityAccountState implements AccountStateProvider {
   }
 
   /**
+   * Forward the first-entry quote to the wrapped broker adapter.
+   *
+   * The decorator adds the high-water mark but must not hide any other
+   * capability of the inner provider. Without this forward, R5 could never
+   * price a ticker the account does not hold, even though Alpaca has a quote.
+   */
+  public async getTrustedPrice(ticker: string): Promise<number | undefined> {
+    if (this.inner.getTrustedPrice === undefined) return undefined;
+    return await this.inner.getTrustedPrice(ticker);
+  }
+
+  /**
    * Highest recorded broker equity, or current equity when there is no history.
    *
    * The first observation IS the high-water mark by definition, so a fresh

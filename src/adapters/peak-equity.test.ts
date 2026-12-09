@@ -108,4 +108,28 @@ describe("PeakEquityAccountState", () => {
       new PeakEquityAccountState(provider(10), client).getSnapshot(),
     ).rejects.toThrow(/Peak equity row failed validation/);
   });
+
+  it("forwards a trusted first-entry quote from the wrapped provider", async () => {
+    const { client } = fakeAdmin([]);
+    const seen: string[] = [];
+    const withQuote: AccountStateProvider = {
+      ...provider(10),
+      getTrustedPrice: async (ticker) => {
+        seen.push(ticker);
+        return 666.11;
+      },
+    };
+
+    const adapter = new PeakEquityAccountState(withQuote, client);
+
+    await expect(adapter.getTrustedPrice("VOO")).resolves.toBe(666.11);
+    expect(seen).toEqual(["VOO"]);
+  });
+
+  it("returns undefined when the inner provider has no quote method", async () => {
+    const { client } = fakeAdmin([]);
+    const adapter = new PeakEquityAccountState(provider(10), client);
+
+    await expect(adapter.getTrustedPrice("VOO")).resolves.toBeUndefined();
+  });
 });
