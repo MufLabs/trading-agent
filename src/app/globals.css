@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Global shell for the trading terminal.
+ *
+ * This file contains ONLY presentation. No secrets, no API clients, no data
+ * access. Tailwind tokens live in tailwind.config.ts; the dark palette is a
+ * deliberate terminal aesthetic, with `terminal-up` (red) for gains and
+ * `terminal-down` (green) for losses per the Chinese market convention.
+ */
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background-color: #0a0e14;
+}
+
+body {
+  /* Faint grid gives the console depth without hurting text contrast. */
+  background-image:
+    linear-gradient(rgba(76, 194, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(76, 194, 255, 0.018) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+::selection {
+  background-color: rgba(76, 194, 255, 0.28);
+  color: #dce6f2;
+}
+
+/* Keyboard operators need an unmistakable focus ring before pressing the
+   destructive red Kill Switch. */
+:focus-visible {
+  outline: 2px solid #4cc2ff;
+  outline-offset: 2px;
+}
+
+/* Scrollbars inside the rationale feed / positions table. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #1e2a38 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #1e2a38;
+  border-radius: 4px;
+}
+
+/* Numeric columns must not jitter as values change. */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
